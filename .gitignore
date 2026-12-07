@@ -26,6 +26,7 @@ env/
 
 # Curation outputs (don't commit generated shards/manifests)
 out/
+/data/
 *.npz
 *.h5
 *.parquet

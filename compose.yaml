@@ -1,0 +1,18 @@
+# Kuration in a browser:  mkdir -p data && docker compose up -d --build
+# Then open http://localhost:7333. See docker/README.md.
+name: kuration
+
+services:
+  kuration:
+    container_name: kuration
+    image: kuration
+    build:
+      context: .
+      dockerfile: docker/Dockerfile
+    ports:
+      - "0.0.0.0:7333:7333"    # this computer only: there is no login
+    volumes:
+      - ./data:/data             # your files, uploads and saved results
+    environment:
+      KURATION_MAX_UPLOAD_MB: "4096"
+    restart: unless-stopped
