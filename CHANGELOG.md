@@ -35,6 +35,9 @@ change documented APIs with the notice and deprecation process in `docs/compatib
 - `CuratedDatasetAdapter` now accepts a `pathlib.Path` (or a list of them) for its dataset
   directory, like the `str` form. A single `Path` used to raise `TypeError: 'PosixPath' object is
   not iterable`; a list of `Path`s no longer leaves `Path` objects in `dataset_of`.
+- Added `CITATION.cff` (Citation File Format 1.2.0), so GitHub shows "Cite this repository". It
+  cites the Kuration SDK paper as the preferred citation and lists LeCuration as a reference;
+  `tests/test_citation.py` keeps it in step with the README's papers and the package authors.
 - Advanced the development version to `0.3.1.dev0` after the 0.3.0 release (no behavior change).
 
 ## 0.3.0

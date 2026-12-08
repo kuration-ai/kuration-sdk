@@ -1,5 +1,6 @@
 include CONTRIBUTING.md
 include CHANGELOG.md
+include CITATION.cff
 include SECURITY.md
 include SUPPORT.md
 include GOVERNANCE.md
