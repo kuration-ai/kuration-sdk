@@ -5,6 +5,9 @@ write them as NumPy shards, and read one shard back. No download or optional dep
 required.
 
     python examples/quickstart.py --out quickstart-out
+
+Running it again into the same directory stops with a message; add --force to replace the
+earlier output.
 """
 from __future__ import annotations
 
@@ -39,8 +42,11 @@ def example_sessions() -> dict[str, list[dict]]:
     return sessions
 
 
-def run(out_dir: str | Path) -> dict:
-    """Run the documented quick-start pipeline and return its write result."""
+def run(out_dir: str | Path, *, force: bool = False) -> dict:
+    """Run the documented quick-start pipeline and return its write result.
+
+    ``force=True`` replaces a dataset already written to ``out_dir``.
+    """
     sessions = example_sessions()
     pipeline = (
         input(sessions, time="t", entity="device", hz=1)
@@ -58,7 +64,7 @@ def run(out_dir: str | Path) -> dict:
     plan = pipeline.output(out_dir, container="npz", shard_length=12, dry_run=True,
                            inspect_sources=True)
     print(plan.render())
-    result = pipeline.output(out_dir, container="npz", shard_length=12)
+    result = pipeline.output(out_dir, container="npz", shard_length=12, force=force)
     arrays, metadata = next(iter_shards(out_dir, with_meta=True))
     inspection = inspect_dataset(out_dir)
 
@@ -79,8 +85,14 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--out", default="quickstart-out",
                         help="output dataset directory (default: quickstart-out)")
+    parser.add_argument("--force", action="store_true",
+                        help="replace a dataset already written to --out")
     args = parser.parse_args()
-    run(args.out)
+    try:
+        run(args.out, force=args.force)
+    except FileExistsError as error:
+        parser.exit(1, f"error: {error}\n{args.out!r} holds output from an earlier run; "
+                       "re-run with --force to replace it, or choose another --out.\n")
 
 
 if __name__ == "__main__":

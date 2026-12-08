@@ -57,6 +57,9 @@ reproducible config: quickstart-out/config.json
 The exact first-shard split is deterministic for this example. The paths will reflect the value
 passed to `--out`.
 
+Output is never overwritten silently. Running the command again into the same directory stops
+with a message; add `--force` to replace the earlier dataset, or pass a new `--out`.
+
 ## 3. What the pipeline did
 
 The runnable source is `examples/quickstart.py`. Its central pipeline

@@ -32,7 +32,7 @@ python examples/07_action_state_consistency.py
 
 | script | shows |
 |---|---|
-| **quickstart** | the tested first run: infer a schema, measure and bin windows, sample a diverse subset, write NPZ shards, and read one back. |
+| **quickstart** | the tested first run: infer a schema, measure and bin windows, sample a diverse subset, write NPZ shards, and read one back. Add `--force` to re-run into the same `--out`. |
 | **01_timeseries_to_shards** | the 5-minute start: point `input()` at a folder of CSVs and let it infer everything — diversity bins, coverage of a rare operating mode, an hours budget, and train/test shards. |
 | **02_robotics_action_aware** | robotics credibility: angular joints + positional end-effector, a learned **action-aware scorer** (`action_residual`) **composed** with geometric coverage + phase coverage — quality and diversity as separate weighted axes. |
 | **03_compare_strategies** | the experiment harness: score once, select per arm (baseline / fast / high-amplitude), report each arm's Jensen-Shannon divergence from baseline per metric. |

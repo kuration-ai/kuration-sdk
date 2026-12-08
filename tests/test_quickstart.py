@@ -35,3 +35,21 @@ def test_documented_quickstart(tmp_path):
     shards = list(iter_shards(out_dir))
     assert len(shards) == 12
     assert shards[0]["signal"].shape == (12,)
+
+
+def test_quickstart_rerun_needs_force_and_says_so(tmp_path):
+    out_dir = tmp_path / "quickstart-out"
+    command = [sys.executable, "examples/quickstart.py", "--out", str(out_dir)]
+    subprocess.run(command, cwd=ROOT, check=True, capture_output=True, text=True)
+    first_config = (out_dir / "config.json").read_text()
+
+    again = subprocess.run(command, cwd=ROOT, capture_output=True, text=True)
+    assert again.returncode != 0
+    assert "Traceback" not in again.stderr
+    assert "re-run with --force" in again.stderr
+    assert (out_dir / "config.json").read_text() == first_config  # nothing was overwritten
+
+    forced = subprocess.run(command + ["--force"], cwd=ROOT, check=True, capture_output=True,
+                            text=True)
+    assert "42 candidate windows -> 12 selected" in forced.stdout
+    assert len(list(iter_shards(out_dir))) == 12
