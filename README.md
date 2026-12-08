@@ -315,6 +315,8 @@ contract testing — see [`docs/operators.md`](https://kuration-ai.github.io/kur
 
 ## Getting started
 
+Kuration needs Python 3.11 or newer; check with `python3 --version`. On an older Python, pip
+reports `No matching distribution found for kuration-sdk` rather than naming the version.
 Install with pip:
 
 ```bash
@@ -468,7 +470,7 @@ Contributions to the core SDK or the maintained gameplay module should follow
 The gameplay operators ship inside this repo.
 
 ```bash
-python -m pip install -e ".[dev,methods,parquet,array,s3,gcs,azure,p2p]"
+python -m pip install -e ".[dev,methods,parquet,array,s3,gcs,azure,p2p,pixel-shift]"
 python -m pytest tests/ -q
 python -m ruff check src tests examples
 python -m mypy

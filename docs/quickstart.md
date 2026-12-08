@@ -20,6 +20,10 @@ Install the NumPy-only core in a Python 3.11 or newer environment:
 pip install kuration-sdk
 ```
 
+If pip reports `No matching distribution found for kuration-sdk`, the active Python is older
+than 3.11 (`python3 --version` shows it; the `python3` in Apple's Command Line Tools is 3.9).
+Create the environment with a newer interpreter, for example `python3.12 -m venv .venv`.
+
 The quick start needs no optional extras.
 
 ## 2. Run the pipeline
