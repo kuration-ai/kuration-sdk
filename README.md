@@ -20,6 +20,35 @@ Physical AI has a sample efficiency problem. It is generating millions of hours 
 - **[Kuration SDK: Addressing the Virtual2Real Gap via Data Curation](https://arxiv.org/abs/2610.09305)**
 - **[LeCuration: A Tiny World Model as a Data Curation Multi-Tool](https://arxiv.org/abs/2610.09285v1)**
 
+## Contents
+
+1. [Kuration SDK](#kuration-sdk-1)
+2. [Out of the box operators](#out-of-the-box-operators-in-kuration-sdk)
+    - [Action-state consistency (gameplay)](#i-action-state-consistency-gameplay)
+    - [Collision awareness (gameplay)](#ii-collision-awareness-gameplay)
+    - [SLAM motion diversity and quality (gameplay)](#iii-slam-motion-diversity-and-quality-gameplay)
+    - [Spatial coverage (general)](#iv-spatial-coverage-general)
+    - [Rare-event coverage (general)](#v-rare-event-coverage-general)
+    - [Diversity sampling (general)](#vi-diversity-sampling-general)
+3. [Examples](#examples)
+4. [Beyond the gallery](#beyond-the-gallery)
+    - [Sampling methods](#sampling-methods)
+    - [Data source adapters](#data-source-adapters)
+    - [Output formats and presets](#output-formats-and-presets)
+    - [Pre-selection filters](#pre-selection-filters)
+    - [Pipeline methods](#pipeline-methods)
+5. [Reproducibility](#reproducibility)
+6. [Writing your own operation](#writing-your-own-operation)
+7. [Getting started](#getting-started)
+8. [Optional extras](#optional-extras)
+9. [Use cases](#use-cases)
+10. [Choose your path](#choose-your-path)
+11. [Reference](#reference)
+    - [CLI reference](#cli-reference)
+12. [Read more](#read-more)
+13. [Project status](#project-status)
+14. [Contributing](#contributing)
+
 ## Kuration SDK  
 
 **Kuration SDK curates large Physical AI datasets into training-ready data for world
@@ -38,7 +67,7 @@ only needed by `action-state-consistency` and `collision-aware`. The three shipp
 
 The gameplay operators target three failure modes that recur when training a world model from gameplay:
 - **1. The action doesn't reliably cause the state change.** `pixel_shift` measures the
-  actual screen motion behind every isolated key or mouse press (Bareback optical flow
+  actual screen motion behind every isolated key or mouse press (Farneback optical flow
   projected onto the axis that control should move the camera on). `action_state_consistency`
   compares those measurements against baselines you supply (or, with none, percentile baselines derived from the other clips) and issues a per-clip
   verdict — consistent, inconsistent, or inconclusive.
@@ -140,7 +169,7 @@ as a standalone HTML file. `join_video` (core, always available) pairs an action
 frame by frame — the primitive `pixel_shift`, `action_state_consistency`, and the SLAM operators
 above all build on it.
 
-### Iv. Spatial coverage (general)
+### IV. Spatial coverage (general)
 
 Most gameplay is one kind of movement — walking forward, standard turns, level ground. Sample naively on that and your training set barely touches the harder motions: tight turns, sharp climbs, high-speed segments. The Intro blog puts the fix plainly: **coverage has to be measured on the axis you actually care about.**
 
@@ -320,33 +349,6 @@ and pipeline so the same run can be rebuilt. Every shard has a SHA-256 checksum 
 the manifest, so resume and verification are safe.
 
 
-
-## Contents
-
-1. [Getting started](#getting-started)
-2. [Optional extras](#optional-extras)
-3. [Choose your path](#choose-your-path)
-4. [Use cases](#use-cases)
-    - [Action-state consistency (gameplay)](#i-action-state-consistency-gameplay)
-    - [Collision awareness (gameplay)](#ii-collision-awareness-gameplay)
-    - [SLAM motion diversity and quality (gameplay)](#iii-slam-motion-diversity-and-quality-gameplay)
-    - [Spatial coverage (general)](#iv-spatial-coverage-general)
-    - [Rare-event coverage (general)](#v-rare-event-coverage-general)
-    - [Diversity sampling (general)](#vi-diversity-sampling-general)
-5. [Examples](#examples)
-6. [Beyond the gallery](#beyond-the-gallery)
-    - [Sampling methods](#sampling-methods)
-    - [Data source adapters](#data-source-adapters)
-    - [Output formats and presets](#output-formats-and-presets)
-    - [Pre-selection filters](#pre-selection-filters)
-    - [Pipeline methods](#pipeline-methods)
-7. [Reproducibility](#reproducibility)
-8. [Writing your own operation](#writing-your-own-operation)
-9. [Reference](#reference)
-    - [CLI reference](#cli-reference)
-10. [Read more](#read-more)
-11. [Project status](#project-status)
-12. [Contributing](#contributing)
 
 <p align="center">
   <img src="https://raw.githubusercontent.com/kuration-ai/kuration-sdk/main/docs/assets/curation-flow.svg" alt="Sources are cut into windows, scored and filtered, and the selected windows become training shards" width="95%">

@@ -11,6 +11,10 @@ change documented APIs with the notice and deprecation process in `docs/compatib
   `weighted` sampling, and writes shards with an HTML stats report. CPU only, no downloads; it
   installs the released package only when run in Colab. CI executes it in the notebook job, and
   `tests/test_quickstart_colab_notebook.py` runs its cells and checks the results it describes.
+- README polish: the Contents list now sits above the first section and follows the page order
+  (it was below the quick start and grouped the six operator sections under "Use cases"),
+  "Bareback" optical flow is corrected to Farneback, and the "Iv." heading reads "IV.". A new
+  test, `tests/test_readme_anchors.py`, fails when a README in-page link names a missing heading.
 - Advanced the development version to `0.3.1.dev0` after the 0.3.0 release (no behavior change).
 
 ## 0.3.0
