@@ -1,8 +1,9 @@
 """The kuration ten-minute quick start.
 
 Build a small, deterministic set of sensor sessions in memory, select twelve diverse windows,
-write them as NumPy shards, and read one shard back. No download or optional dependency is
-required.
+write them as NumPy shards, read one shard back, and save `report.html` (what was selected, and
+how each metric moved from the candidate pool to the selection) next to them. No download or
+optional dependency is required.
 
     python examples/quickstart.py --out quickstart-out
 
@@ -19,7 +20,7 @@ import sys
 # Keep the checked-in example runnable directly without requiring an editable install.
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 
-from kuration import input, inspect_dataset, iter_shards
+from kuration import input, inspect_dataset, iter_shards, stats
 
 
 def example_sessions() -> dict[str, list[dict]]:
@@ -78,6 +79,10 @@ def run(out_dir: str | Path, *, force: bool = False) -> dict:
     print(f"first shard: split={metadata['split']}, "
           f"modalities={sorted(arrays)}, signal_shape={arrays['signal'].shape}")
     print(f"reproducible config: {Path(out_dir) / 'config.json'}")
+    # The same seeded selection, held in memory, compared with its candidate pool.
+    report = stats(pipeline.collect())
+    print(f"report: {report.save(Path(out_dir) / 'report.html', title='kuration quick start')}"
+          " (open it in a browser)")
     return result
 
 

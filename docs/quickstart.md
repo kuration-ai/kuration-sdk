@@ -52,10 +52,16 @@ output: 12 shards in quickstart-out
 artifact: 12 shards; splits=['test', 'train']; metadata valid
 first shard: split=test, modalities=['_present', 'fault', 'signal', 'temperature'], signal_shape=(12,)
 reproducible config: quickstart-out/config.json
+report: quickstart-out/report.html (open it in a browser)
 ```
 
 The exact first-shard split is deterministic for this example. The paths will reflect the value
 passed to `--out`.
+
+Open `quickstart-out/report.html` in a browser: it shows that 12 of 42 candidate windows were
+selected and how each measured metric (mean, spread, median, 95th percentile) moved from the
+candidate pool to the selection. It is a self-contained file written by `stats(...).save(...)`,
+so you can attach it to a pull request or a data review.
 
 Output is never overwritten silently. Running the command again into the same directory stops
 with a message; add `--force` to replace the earlier dataset, or pass a new `--out`.
