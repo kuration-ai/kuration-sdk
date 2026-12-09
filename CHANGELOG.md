@@ -43,6 +43,10 @@ change documented APIs with the notice and deprecation process in `docs/compatib
   `.collision(...)`, and oversamples collision windows with `.bin(...)` +
   `.sample("equal", ...)`. It is linked from the README use-case table, run by the `collision`
   integration CI job, and executed by `tests/test_example_collision.py`.
+- Added `docs/llms.txt`, served at the docs site root: an [llms.txt](https://llmstxt.org) map of
+  every documentation page with a one-line summary and a link to its Markdown source, so coding
+  assistants can find the current API. `scripts/make_llms_txt.py` generates it from the
+  `mkdocs.yml` nav and `tests/test_llms_txt.py` fails when it is out of date.
 - Advanced the development version to `0.3.1.dev0` after the 0.3.0 release (no behavior change).
 
 ## 0.3.0
