@@ -38,6 +38,11 @@ change documented APIs with the notice and deprecation process in `docs/compatib
 - Added `CITATION.cff` (Citation File Format 1.2.0), so GitHub shows "Cite this repository". It
   cites the Kuration SDK paper as the preferred citation and lists LeCuration as a reference;
   `tests/test_citation.py` keeps it in step with the README's papers and the package authors.
+- Added `examples/08_collision_oversampling.py`, a download-free collision-awareness example: it
+  synthesizes a `.glb` room and player telemetry, counts wall-hits per window with
+  `.collision(...)`, and oversamples collision windows with `.bin(...)` +
+  `.sample("equal", ...)`. It is linked from the README use-case table, run by the `collision`
+  integration CI job, and executed by `tests/test_example_collision.py`.
 - Advanced the development version to `0.3.1.dev0` after the 0.3.0 release (no behavior change).
 
 ## 0.3.0

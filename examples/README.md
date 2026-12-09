@@ -28,6 +28,7 @@ python examples/04_operator_pipeline.py
 python examples/05_custom_operators.py
 python examples/06_gameplay_operator_methods.py
 python examples/07_action_state_consistency.py
+python examples/08_collision_oversampling.py       # needs kuration-sdk[collision]
 ```
 
 | script | shows |
@@ -40,6 +41,7 @@ python examples/07_action_state_consistency.py
 | **05_custom_operators** | reusable extension path: register, discover, and run compositional and transform-backed operators through short and namespace-qualified methods. |
 | **06_gameplay_operator_methods** | maintained domain path: import gameplay, call SLAM trajectory operators directly on the core `Pipeline`, and use the qualified spelling without a model or GPU. |
 | **07_action_state_consistency** | pipeline-preserving stateful analysis: join lazy frames, run `.action_state_consistency(...)`, and inspect passing/failing verdict metadata without PyAV. |
+| **08_collision_oversampling** | collision awareness on a synthetic `.glb` box room: `.collision(...)` counts wall-hits per window, then `.bin(...)` + `.sample("equal", ...)` oversample collision windows relative to their natural rate. Needs `kuration-sdk[collision]`. |
 | **notebooks/quickstart_colab** | the two-minute tour, runnable in Colab: self-calibrated action-state consistency flags the clip whose key presses don't move the camera, `rare` and `weighted` sampling lift hard turns and collisions far above their natural share, and the curated shards are written with `config.json` and an HTML stats report. |
 | **notebooks/gameplay_stats** | JupyterLab lifecycle: automatic notebook progress, uncurated/curated/emitted stats, gameplay plots, and optional synchronized before/after video review. |
 | **notebooks/slam_kurious** | output-free SLAM reconstruction, trajectory curation, and notebook point-cloud exploration. |

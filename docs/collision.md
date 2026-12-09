@@ -90,6 +90,11 @@ pipeline = (
 `.collision(...)` is the registered operator's method alias;
 `.apply("aintropy/collision", ...)` is the equivalent explicit form.
 
+The download-free runnable companion is
+`examples/08_collision_oversampling.py`;
+it synthesizes a `.glb` box room, a stand-in `action_state_dist.json`, and players who do and
+do not run into walls, then prints how many collision windows the pool and the selection hold.
+
 ### Output
 
 One value per output, per window (segment) -- not per tick:

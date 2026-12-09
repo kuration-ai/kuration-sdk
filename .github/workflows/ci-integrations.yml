@@ -87,6 +87,11 @@ jobs:
               python -m pytest tests/test_action_state_consistency.py \
                 tests/test_anomaly_checker.py -q
               ;;
+            collision)
+              python -c 'import rtree, trimesh; from kuration.gameplay import collision'
+              python examples/08_collision_oversampling.py
+              python -m pytest tests/test_example_collision.py -q
+              ;;
             slam)
               python -c 'import av, faiss, torch; from kuration.gameplay.slam import SLAMOperator'
               python -m pytest tests/test_slam.py tests/test_slam_regressions.py -q
