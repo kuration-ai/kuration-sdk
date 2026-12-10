@@ -1,6 +1,6 @@
 """Shared job-spec builders for the kur-* CLIs.
 
-A *job* is one JSON document wiring the pipeline from data: schema, adapter, sources,
+A *job* is one JSON (or YAML) document wiring the pipeline from data: schema, adapter, sources,
 segmenter, strategy, and (for curate) output. Each piece may be inline or a path/name, so a
 whole curation run is a single reproducible file.
 """
@@ -141,13 +141,52 @@ def guard_file_output(
             raise FileExistsError(f"{label} {output!r} already exists; {remedy}")
 
 
+YAML_SUFFIXES = (".yaml", ".yml")
+
+
+def document_format(path, text: str) -> str:
+    """Choose ``"yaml"`` or ``"json"`` for a document: by suffix, else by a safe content sniff.
+
+    ``.yaml``/``.yml`` is YAML and ``.json`` is JSON. For any other name, a text that is empty
+    or starts with ``{`` or ``[`` stays JSON (so a truncated JSON file keeps its JSON error);
+    anything else is read as YAML. JSON is never silently reinterpreted as YAML.
+    """
+    suffix = Path(str(path)).suffix.lower()
+    if suffix in YAML_SUFFIXES:
+        return "yaml"
+    if suffix == ".json":
+        return "json"
+    stripped = text.lstrip("\ufeff \t\r\n")
+    return "json" if not stripped or stripped[0] in "{[" else "yaml"
+
+
+def read_document(path, *, label):
+    """Read one JSON or YAML document from ``path`` (see :func:`document_format`).
+
+    ``label`` is the diagnostic prefix, or a callable taking ``"json"``/``"yaml"``. Returns
+    ``(value, format)``.
+    """
+    p = Path(path)
+    if p.suffix.lower() in YAML_SUFFIXES:
+        text = p.read_text(encoding="utf-8")
+    else:
+        text = p.read_text()
+    fmt = document_format(p, text)
+    name = label(fmt) if callable(label) else label
+    if fmt == "yaml":
+        from ..yamlutil import parse_yaml
+        return parse_yaml(text, label=name), fmt
+    return parse_json(text, label=name), fmt
+
+
 def read_job(path: str) -> dict:
     p = Path(path)
     if not p.exists():
         raise FileNotFoundError(f"job spec not found: {path}")
-    job = parse_json(p.read_text(), label=f"job spec {path}")
+    job, fmt = read_document(p, label=f"job spec {path}")
     if not isinstance(job, dict):
-        raise ValueError(f"job spec {path} must contain a JSON object")
+        raise ValueError(f"job spec {path} must contain a "
+                         f"{'YAML mapping' if fmt == 'yaml' else 'JSON object'}")
     from ..versioning import check_version
     check_version(job.get("job_schema_version"), kind="job")
     return job
@@ -216,9 +255,10 @@ def cli_run(body, *, debug: bool = False) -> None:
 
 
 def _maybe_path(value):
-    """A dict is inline; a str is a path to a JSON document."""
+    """A dict is inline; a str is a path to a JSON (or ``.yaml``/``.yml``) document."""
     if isinstance(value, str):
-        return parse_json(Path(value).read_text(), label=f"referenced JSON document {value}")
+        return read_document(
+            value, label=lambda fmt: f"referenced {fmt.upper()} document {value}")[0]
     return value
 
 

@@ -115,7 +115,7 @@ def render_plan(plan: dict) -> str:
 
 def main() -> None:
     ap = argparse.ArgumentParser(description="Explain a kuration job without reading rows.")
-    ap.add_argument("job")
+    ap.add_argument("job", help="Path to the job spec (JSON, or YAML with a .yaml/.yml suffix).")
     ap.add_argument("--json", action="store_true", help="Emit the structured plan as JSON.")
     ap.add_argument("--debug", action="store_true", help="Show full tracebacks on failure.")
     args = ap.parse_args()
