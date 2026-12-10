@@ -162,7 +162,9 @@
     "checkpoint_dir": {"type": "string", "minLength": 1},
     "spill_dir": {"type": "string", "minLength": 1},
     "approximation": {"enum": ["exact", "approximate"]},
-    "max_in_flight": {"type": "integer", "minimum": 1}
+    "max_in_flight": {"type": "integer", "minimum": 1},
+    "context": {"type": "object", "description": "Curate: free-form mapping handed unchanged to every registered dataset-published hook (event.context). The SDK assigns it no meaning."},
+    "on_hook_error": {"enum": ["raise", "warn"], "description": "Curate: override every publish hook's own fatal flag: raise fails the run after the committed write, warn only warns."}
   },
   "$defs": {
     "strategy": {

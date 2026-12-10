@@ -251,6 +251,8 @@ partial source failure is an intentional operational policy.
 | `on_error` | no (`"skip"`) | `"skip"` logs + skips an unreadable source; `"raise"` fails fast. Either way an **empty** pool raises |
 | `streaming` | no (false) | out-of-core for streaming-capable adapters; NPZ and partitioned-Parquet dataset mode reject it |
 | `mode` | no | `"explore"` or `"strict"`; explicit options override mode defaults |
+| `context` | no (curate) | free-form object handed unchanged to every registered dataset-published hook as `event.context` ([output.md](output.md#dataset-published-hooks)). The SDK never interprets it |
+| `on_hook_error` | no (curate) | `"raise"` or `"warn"`: overrides each publish hook's own fatal/non-fatal setting |
 
 Run CLIs show throttled phase progress when stderr is an interactive terminal. Redirected output
 stays clean; pass `--quiet` to suppress interactive progress explicitly.
