@@ -3,7 +3,10 @@
 This project follows semantic versioning after `1.0`. During the `0.x` beta, minor releases may
 change documented APIs with the notice and deprecation process in `docs/compatibility.md`.
 
-## Unreleased
+## 0.2.0
+
+Released 2026-12-09. Adds YAML job specs and a dataset-published hook extension point, and raises
+the minimum `ray` to 2.57.0.
 
 - Added a generic dataset-published extension point. `register_publish_hook(name, hook, *, fatal=True)`
   registers a `hook(event: DatasetPublished) -> None` (new `publish_hook` component kind, listed by
