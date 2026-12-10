@@ -17,7 +17,7 @@ from .job import resolve_job
 
 def main() -> None:
     ap = argparse.ArgumentParser(description="Curate a dataset from a JSON job spec.")
-    ap.add_argument("job", help="Path to the job JSON.")
+    ap.add_argument("job", help="Path to the job spec (JSON, or YAML with a .yaml/.yml suffix).")
     ap.add_argument("--debug", action="store_true", help="Show full tracebacks on failure.")
     ap.add_argument("--quiet", action="store_true", help="Suppress interactive progress output.")
     ap.add_argument("--force", action="store_true",

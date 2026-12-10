@@ -1,6 +1,7 @@
 # Job specs — the CLI reference
 
-The `kur-*` CLIs run a whole pipeline from **one JSON document**. This page enumerates every
+The `kur-*` CLIs run a whole pipeline from **one JSON document** (or the equivalent YAML, see
+[YAML jobs](#yaml-jobs)). This page enumerates every
 recognized key per job kind. The same information ships machine-readably as a JSON Schema:
 `kur-validate --print-schema` dumps it (point your editor's `$schema` at it for autocomplete),
 and `kur-validate job.json` preflights any job in milliseconds — no data read.
@@ -232,6 +233,35 @@ kur-curate job.json                     # run only after the preflight looks rig
 error policy and optional extras, and every warning includes a concrete fix. Use
 `on_error: "raise"` or `mode: "strict"` while developing; switch to skip-and-report only when
 partial source failure is an intentional operational policy.
+
+## YAML jobs
+
+Every command that takes a job (`kur-validate`, `kur-explain`, `kur-preview`, `kur-curate`,
+`kur-experiment`, `kur-report`, and the `kur` dispatcher forms of them) also accepts a YAML file.
+A YAML job is only another spelling of the JSON job: it is decoded into the same values, then
+goes through the same load-time validators and the same JSON Schema (`kur-validate
+--json-schema` and `--print-schema` apply to it unchanged).
+
+```yaml
+# job.yaml
+adapter: {type: timeseries, fields: {pos: [x, y], act: act}, time_column: t, entity_column: id}
+sources: [data/session.csv]
+segmenter: {window: 4, stride: 4}
+```
+
+* The format follows the suffix: `.yaml` and `.yml` are YAML, `.json` is always JSON. For any
+  other name, a file that is empty or starts with `{` or `[` is JSON and anything else is YAML,
+  so a truncated JSON file still reports a JSON error.
+* YAML needs PyYAML: `pip install 'kuration-sdk[yaml]'`. JSON jobs never import it, and a
+  missing install is reported as an `error:` with that hint rather than as an invalid spec.
+* Only a safe, JSON-compatible subset is read. Scalars follow the YAML 1.2 core rules, so `yes`,
+  `no`, `on`, `off`, `1_000`, `1:30`, and an unquoted date such as `2024-01-31` stay strings
+  (quote them anyway for clarity). Aliases (`*name`, including `<<: *base`), non-string
+  mapping keys (`1:`, `true:`), duplicate keys, `.inf`/`.nan`, overflowing floats, extra
+  documents, and tags other than the standard ones (`!!python/...`, `!!binary`, `!!set`,
+  `!!timestamp`) are rejected with the line and column of the offending node.
+* A referenced `schema` document may also be YAML. A referenced `strategy` file must still be
+  JSON with a `.json` suffix, and `kur-migrate` still reads and writes JSON only.
 
 ## Keys shared by all job kinds
 

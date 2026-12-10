@@ -55,6 +55,7 @@ ray = ["ray>=2.57.0"]             # optional distributed execution backend
 stats = ["matplotlib>=3.8"]        # optional plotting for StatsReport.plot()
 p2p = ["protobuf>=5.29.6"]        # Open P2P worked example (annotation.proto parsing)
 cli = ["jsonschema>=4.21"]        # kur-validate --json-schema (JSON Schema cross-check)
+yaml = ["pyyaml>=6.0.1"]            # YAML job specs (.yaml/.yml) for every kur-* job CLI
 pixel-shift = ["opencv-python>=4.9"]  # DIAMOND action-aligned optical-flow operator
 action-state = ["opencv-python>=4.9"] # pixel-shift-backed consistency analyzer
 collision = ["trimesh>=4", "rtree>=1.0"]  # CS2 wall-collision raycast operator/analyzer
@@ -121,6 +122,7 @@ all = [
     "zarr>=2.17",
     "protobuf>=5.29.6",
     "jsonschema>=4.21",
+    "pyyaml>=6.0.1",
     "av>=12",
     "ray>=2.57.0",
     "matplotlib>=3.8",
@@ -143,6 +145,7 @@ dev = [
     "pytest-cov>=5",
     "hypothesis>=6.100",
     "jsonschema>=4.21",
+    "pyyaml>=6.0.1",
     "ruff>=0.5",
     "mypy>=1.10",
     "build>=1.5,<2",

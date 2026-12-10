@@ -71,7 +71,7 @@ def _json_schema_check(job: dict) -> None:
 
 def main() -> None:
     ap = argparse.ArgumentParser(description="Preflight a kuration job spec (no data read).")
-    ap.add_argument("job", nargs="?", help="Path to the job JSON.")
+    ap.add_argument("job", nargs="?", help="Path to the job spec (JSON, or YAML with a .yaml/.yml suffix).")
     ap.add_argument("--check-sources", action="store_true",
                     help="Also verify each resolved source exists, and (adapters with "
                          "check_source) that its header/schema serves the column map — "
