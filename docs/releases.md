@@ -4,6 +4,17 @@ These notes highlight user-visible changes in each release. The repository
 [changelog](changelog.md) is the authoritative
 history for every release.
 
+## `0.3.0`
+
+`0.3.0` extends the supported surface additively; nothing is removed or renamed. It:
+
+- adds `kur hub-export` (also `kur-hub-export`, module `kuration.core.hub_export`), which builds a
+  pinned curate job and a `scrawler.handoff/v1` manifest from a LeRobot v2 or v3 dataset on the
+  Hugging Face Hub, using only public Hub metadata and no other package (see [jobs](jobs.md)).
+  Datasets with list-valued columns are refused as `needs_conversion` until the adapters read them.
+
+See the [0.3.0 changelog](changelog.md#030) for the complete list.
+
 ## `0.2.0`
 
 `0.2.0` extends the supported surface additively; nothing is removed or renamed. It:

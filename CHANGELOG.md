@@ -3,7 +3,10 @@
 This project follows semantic versioning after `1.0`. During the `0.x` beta, minor releases may
 change documented APIs with the notice and deprecation process in `docs/compatibility.md`.
 
-## Unreleased
+## 0.3.0
+
+Released 2026-12-10. Adds `kur hub-export`, a scrawler-free way to turn a Hugging Face Hub LeRobot dataset into a
+curate job and hand-off manifest.
 
 - Added `kur-hub-export` (`kur hub-export`) and `kuration.core.hub_export`: build a pinned curate job
   and a `scrawler.handoff/v1` manifest from a LeRobot v2/v3 dataset on the Hugging Face Hub, using only
