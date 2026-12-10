@@ -5,6 +5,9 @@ change documented APIs with the notice and deprecation process in `docs/compatib
 
 ## Unreleased
 
+- Added `kur-hub-export` (`kur hub-export`) and `kuration.core.hub_export`: build a pinned curate job
+  and a `scrawler.handoff/v1` manifest from a LeRobot v2/v3 dataset on the Hugging Face Hub, using only
+  public Hub metadata and no other package. See `docs/jobs.md`.
 - Advanced the development version to `0.2.1.dev0` after the 0.2.0 release (no behavior change).
 
 ## 0.2.0

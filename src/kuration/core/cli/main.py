@@ -32,6 +32,8 @@ _CORE: dict[str, tuple[str, str]] = {
     "diff": ("kuration.core.cli.diff", "Compare two dataset artifacts."),
     "export": ("kuration.core.cli.export", "Export shards as plain array files."),
     "import": ("kuration.core.cli.import_dataset", "Import a raw corpus into Kuration."),
+    "hub-export": ("kuration.core.cli.hub_export",
+                   "Write a job and hand-off manifest for a Hugging Face dataset."),
     # environment and maintenance
     "list": ("kuration.core.cli.discovery:list_main", "List installed components."),
     "describe": ("kuration.core.cli.discovery:describe_main", "Describe one component."),

@@ -14,6 +14,8 @@ kur-init       SOURCE... --out job.json [--dataset-out DIR] [--window N] [--stri
                [--time C] [--entity C] [--hz N] [--kinds JSON|PATH] [--sample N] [--force] [--json]
 kur-preview    job.json | --infer SOURCE... [--max-sources N] [--max-ticks N] [--examples N]
                [--time C] [--entity C] [--hz N] [--kinds JSON|PATH] [--json] [--html PATH]
+kur-hub-export DATASET --out DIR [--dataset-out DIR] [--window N] [--stride N]
+               [--train-hours N] [--approve NAME] [--note TEXT] [--force]   # also: kur hub-export
 kur-validate   job.json [--check-sources] [--json-schema] [--print-schema]
 kur-explain    job.json [--json]           # budget, execution, extras, warnings + fixes
 kur-curate     job.json [--force] [--review] [--review-json PATH] [--review-html PATH]
@@ -64,6 +66,18 @@ sources. `kur-inspect` exits 2 when `--verify` finds a missing or corrupt shard;
 `kur-checkpoint verify` exits 2 when a committed partition fails its checksum; `kur-check` and
 `kur-plugin-check` exit 2 when a policy or plugin contract fails. A quality policy is a JSON
 object using the expectations listed in [usage.md](usage.md).
+
+## Starting from a Hugging Face dataset (`kur-hub-export`)
+
+`kur-hub-export org/name --out request/` writes `request/job.json` and `request/handoff.json` for
+a LeRobot v2 or v3 dataset on the Hub, then `kur-curate request/job.json` runs it. It reads only
+the dataset's public Hub metadata (its commit sha, license tag and `meta/info.json`; set `HF_TOKEN`
+for a gated dataset), pins the job to that commit, and downloads no data. `handoff.json` is the
+`scrawler.handoff/v1` manifest; its `use` is `internal_only` when you pass `--approve NAME` (a
+person approved the license for this run), else `metadata_only`. A dataset the rules cannot make
+ready (list-valued columns, a missing episode column, not LeRobot) is refused with the reason.
+`DATASET` may be `org/name`, `hf:org/name` or `hf__org__name`. Other Hub formats are not
+supported yet.
 
 ## Starting without a job (`kur-infer`, `kur-init`, `kur-preview`)
 
