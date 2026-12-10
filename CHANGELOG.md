@@ -5,6 +5,8 @@ change documented APIs with the notice and deprecation process in `docs/compatib
 
 ## Unreleased
 
+- Raised the minimum `ray` to 2.57.0 (the `ray` extra, the dev dependencies and the minimum-versions constraints), the first
+  release that fixes CVE-2026-126195, so the minimum dependency vulnerability audit passes again.
 - Fixed `kuration.selection` offering `ClassVar` (a `typing` import in `operations.py`) as an
   operation type: the resolver listed it in the `Available:` hint and would resolve
   `{"type": "ClassVar"}` to `typing.ClassVar`. It now uses the catalog's `__all__`.

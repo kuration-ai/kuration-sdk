@@ -51,7 +51,7 @@ torch = ["torch>=2.13"]           # PyTorch ShardDataset over a curated dataset 
 hf = ["datasets>=5.0.1"]           # HuggingFace datasets input adapter
 zarr = ["zarr>=2.17"]             # Zarr array-store input adapter
 video = ["av>=12"]                # optional CPU MP4 provider
-ray = ["ray>=2.56.1"]             # optional distributed execution backend
+ray = ["ray>=2.57.0"]             # optional distributed execution backend
 stats = ["matplotlib>=3.8"]        # optional plotting for StatsReport.plot()
 p2p = ["protobuf>=5.29.6"]        # Open P2P worked example (annotation.proto parsing)
 cli = ["jsonschema>=4.21"]        # kur-validate --json-schema (JSON Schema cross-check)
@@ -122,7 +122,7 @@ all = [
     "protobuf>=5.29.6",
     "jsonschema>=4.21",
     "av>=12",
-    "ray>=2.56.1",
+    "ray>=2.57.0",
     "matplotlib>=3.8",
     "torchvision>=0.28",
     "huggingface_hub>=0.25",

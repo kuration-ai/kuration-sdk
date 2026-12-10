@@ -23,7 +23,7 @@ zarr==2.17.0
 # Zarr 2.17 imports codec symbols removed from the newer NumCodecs 0.16 line.
 numcodecs==0.12.1
 av==12.0.0
-ray==2.56.1
+ray==2.57.0
 matplotlib==3.8.0
 opencv-python==4.9.0.80
 s3fs==2026.6.0
