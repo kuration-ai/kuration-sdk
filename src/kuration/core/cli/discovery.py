@@ -9,7 +9,8 @@ from ._common import cli_run, json_document
 _PLURAL = {"adapters": "adapter", "metrics": "metric", "scorers": "scorer",
            "methods": "method", "filters": "filter", "encoders": "encoder",
            "containers": "container", "presets": "preset", "operators": "operator",
-           "transforms": "transform", "analyzers": "analyzer"}
+           "transforms": "transform", "analyzers": "analyzer",
+           "publish-hooks": "publish_hook"}
 
 
 def _report_plugin_failures() -> None:

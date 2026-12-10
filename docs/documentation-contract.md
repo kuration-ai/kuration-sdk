@@ -123,7 +123,8 @@ are grouped below by user task.
   `register_method`, `register_filter`.
 - Output and read side: `OutputSpec`, `Modality`, `OutputEncoder`, `PassthroughEncoder`,
   `Track`, `tracks_from_ticks`, `write_track`, `fill_to_hours`, `Container`,
-  `register_encoder`, `get_encoder`, `register_container`, `output_preset`, `register_preset`,
+  `register_encoder`, `get_encoder`, `register_container`, `register_publish_hook`,
+  `DatasetPublished`, `PublishHookError`, `output_preset`, `register_preset`,
   `iter_shards`, `read_shard_arrays`, `shard_entries`.
 - Registries, plugins, and progress: `Registry`, `default_registry`, `ComponentDescriptor`,
   `list_components`, `describe_component`, `load_plugins`, `loaded_plugin_modules`,

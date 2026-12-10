@@ -2144,7 +2144,8 @@ class Pipeline:
                 executor=opt["executor"], memory_budget=opt["memory_budget"],
                 batch_size=opt["batch_size"], checkpoint_dir=opt["checkpoint_dir"],
                 spill_dir=opt["spill_dir"], approximation=opt["approximation"],
-                max_in_flight=opt["max_in_flight"], _config_updates=config_updates)
+                max_in_flight=opt["max_in_flight"], _config_updates=config_updates,
+                context=self._metadata)
 
         # ---- count path -------------------------------------------------------------
         if opt["resume"]:
@@ -2271,6 +2272,13 @@ class Pipeline:
         write_config(f"{path}/config.json", cfg)
         from .manifest import commit_dataset
         commit_dataset(path)
+        from .output.hooks import run_publish_hooks
+        run_publish_hooks(
+            path, written,
+            params={"n": self._n, "seed": opt["seed"], "workers": opt["workers"],
+                    "on_error": opt["on_error"], "executor": opt["executor"],
+                    "sample_hz": opt["sample_hz"] or self.schema.sample_hz},
+            context=self._metadata, registry=self._registry)
         return written
 
     def _can_run_bounded_count(self, strategy) -> bool:

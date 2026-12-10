@@ -5,6 +5,14 @@ change documented APIs with the notice and deprecation process in `docs/compatib
 
 ## Unreleased
 
+- Added a generic dataset-published extension point. `register_publish_hook(name, hook, *, fatal=True)`
+  registers a `hook(event: DatasetPublished) -> None` (new `publish_hook` component kind, listed by
+  `kur-list publish-hooks`, loadable from `kuration.plugins` entry points or a job's `plugins`)
+  that runs once after `write_dataset`, `kur-curate` or `Pipeline.output()` has committed a dataset,
+  receiving the output directory, final manifest, `DatasetWriteResult`, write parameters and a
+  free-form `context`. Jobs gain optional `context` and `on_hook_error` keys (also in the job JSON
+  Schema); failures raise `PublishHookError` or warn, per hook or per job. With no hook registered
+  nothing changes. See `docs/output.md`.
 - Added YAML job specs. Every `kur-*` job command (`kur-validate`, `kur-explain`, `kur-preview`,
   `kur-curate`, `kur-experiment`, `kur-report`, and the `kur` dispatcher) now accepts a `.yaml` or
   `.yml` job, decoded by a strict JSON-compatible YAML reader (YAML 1.2 core scalars, no aliases,

@@ -9,6 +9,7 @@ from .spec import Modality, OutputSpec
 from .track import Track, tracks_from_ticks
 from .presets import output_preset
 from .containers import Container, register_container
+from .hooks import DatasetPublished, PublishHookError, register_publish_hook
 
 __all__ = [
     "OutputSpec", "Modality",
@@ -18,4 +19,5 @@ __all__ = [
     "write_dataset",
     "output_preset",
     "Container", "register_container",
+    "DatasetPublished", "PublishHookError", "register_publish_hook",
 ]
