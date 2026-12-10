@@ -5,6 +5,7 @@ h5py==3.10.0
 fsspec==2026.6.0
 protobuf==5.29.6
 jsonschema==4.21.0
+pyyaml==6.0.1
 torch==2.13.0
 torchvision==0.28.0
 huggingface-hub==0.25.0

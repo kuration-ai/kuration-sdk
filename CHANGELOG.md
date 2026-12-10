@@ -5,6 +5,12 @@ change documented APIs with the notice and deprecation process in `docs/compatib
 
 ## Unreleased
 
+- Added YAML job specs. Every `kur-*` job command (`kur-validate`, `kur-explain`, `kur-preview`,
+  `kur-curate`, `kur-experiment`, `kur-report`, and the `kur` dispatcher) now accepts a `.yaml` or
+  `.yml` job, decoded by a strict JSON-compatible YAML reader (YAML 1.2 core scalars, no aliases,
+  non-string or duplicate keys, non-finite numbers, or non-standard tags) and validated by the same
+  JSON Schema as JSON jobs. JSON reading is unchanged. PyYAML is the new optional `yaml` extra
+  (also in `all` and `dev`). See `docs/jobs.md`.
 - Fixed `kuration.selection` offering `ClassVar` (a `typing` import in `operations.py`) as an
   operation type: the resolver listed it in the `Available:` hint and would resolve
   `{"type": "ClassVar"}` to `typing.ClassVar`. It now uses the catalog's `__all__`.
