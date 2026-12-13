@@ -12,6 +12,7 @@ a moved/copied dataset dir works (stale manifest paths are rebased onto the give
 """
 from __future__ import annotations
 
+import os
 from typing import Optional, Union
 
 import numpy as np
@@ -60,9 +61,14 @@ class CuratedDatasetAdapter:
             exists(f"{root}/dataset_manifest.json") and exists(f"{root}/config.json")
         ) else 0
 
-    def __init__(self, dataset_dir: Union[str, list], schema: Optional[SchemaSpec] = None,
-                 registry=None):
-        dirs = [dataset_dir] if isinstance(dataset_dir, str) else list(dataset_dir)
+    def __init__(self, dataset_dir: Union[str, "os.PathLike[str]", list],
+                 schema: Optional[SchemaSpec] = None, registry=None):
+        # Accept pathlib.Path like str; every later use sees a plain string.
+        if isinstance(dataset_dir, (str, os.PathLike)):
+            given: list = [dataset_dir]
+        else:
+            given = list(dataset_dir)
+        dirs = [os.fspath(d) if isinstance(d, os.PathLike) else d for d in given]
         if not dirs:
             raise ValueError("CuratedDatasetAdapter needs at least one dataset dir")
         self._container: dict = {}     # shard path -> container

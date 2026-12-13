@@ -196,7 +196,7 @@ artifact or media source; see [adapters.md](adapters.md).
 | `ParquetDatasetAdapter` | `(schema, *, fields, path, source_per="part", time_column=None, entity_column=None, globals=None)`; `.sources()` | a directory/glob of Parquet parts (`[parquet]`) |
 | `HuggingFaceAdapter` | `(schema, *, fields, dataset, split="train", config=None, time_column=None, entity_column=None, globals=None, source_column=None, load_kwargs=None)`; `.sources()` | a HF dataset (`[hf]`) |
 | `ZarrAdapter` | `(schema, *, fields, globals=None)` | a Zarr store (`[zarr]`; remote via `[gcs]`, `[s3]`, or `[azure]`) |
-| `CuratedDatasetAdapter` | `(dataset_dir, schema=None, registry=None)`; `.sources()`, `.dataset_of` | one dataset directory or a list of directories, re-curatable; `registry` resolves their shard containers |
+| `CuratedDatasetAdapter` | `(dataset_dir, schema=None, registry=None)`; `.sources()`, `.dataset_of` | one dataset directory (`str` or `pathlib.Path`) or a list of directories, re-curatable; `registry` resolves their shard containers |
 | `schema_from_output` | `(output_spec, *, name="curated", sample_hz=None, entity_axis="e") -> SchemaSpec` | derive a schema from a dataset's `config.json` output block |
 | `register_adapter` | `(name, factory, **metadata) -> None` | register an input-adapter factory and component metadata |
 | `get_adapter` | `(name, *, registry=None, **kwargs) -> InputAdapter` | construct a registered adapter, optionally through an isolated registry |
