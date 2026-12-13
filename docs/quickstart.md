@@ -8,6 +8,10 @@ the SDK's NumPy core.
 Expected time: under ten minutes including installation, and normally under one minute once the
 package is installed.
 
+Prefer a notebook? The [two-minute Colab tour](https://colab.research.google.com/github/kuration-ai/kuration-sdk/blob/main/examples/notebooks/quickstart_colab.ipynb) runs in the browser
+with nothing to install locally: it flags a gameplay clip whose controls don't move the camera,
+rebalances a skewed corpus, and writes shards with an HTML report.
+
 ## 1. Install
 
 Install the NumPy-only core in a Python 3.11 or newer environment:

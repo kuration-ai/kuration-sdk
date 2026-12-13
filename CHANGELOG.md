@@ -5,6 +5,12 @@ change documented APIs with the notice and deprecation process in `docs/compatib
 
 ## Unreleased
 
+- Added `examples/notebooks/quickstart_colab.ipynb`, a two-minute notebook with an "Open in
+  Colab" link: it flags a gameplay clip whose key presses don't move the camera
+  (self-calibrated action-state consistency), rebalances a skewed corpus with `rare` and
+  `weighted` sampling, and writes shards with an HTML stats report. CPU only, no downloads; it
+  installs the released package only when run in Colab. CI executes it in the notebook job, and
+  `tests/test_quickstart_colab_notebook.py` runs its cells and checks the results it describes.
 - Advanced the development version to `0.3.1.dev0` after the 0.3.0 release (no behavior change).
 
 ## 0.3.0

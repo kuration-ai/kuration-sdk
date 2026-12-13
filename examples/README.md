@@ -1,5 +1,10 @@
 # Examples
 
+**New here? Start with the two-minute notebook:** [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/kuration-ai/kuration-sdk/blob/main/examples/notebooks/quickstart_colab.ipynb)
+([`notebooks/quickstart_colab.ipynb`](notebooks/quickstart_colab.ipynb)). It flags a gameplay clip
+whose controls don't move the camera, rebalances a skewed corpus toward hard turns and
+collisions, and writes shards with an HTML report. CPU only, no downloads.
+
 Self-contained, runnable demos. The numbered demos **synthesize their own tiny data**, so they
 run anywhere with no downloads. The quick start writes to the directory passed with `--out`;
 the other demos use a temporary directory and print its path.
@@ -35,6 +40,7 @@ python examples/07_action_state_consistency.py
 | **05_custom_operators** | reusable extension path: register, discover, and run compositional and transform-backed operators through short and namespace-qualified methods. |
 | **06_gameplay_operator_methods** | maintained domain path: import gameplay, call SLAM trajectory operators directly on the core `Pipeline`, and use the qualified spelling without a model or GPU. |
 | **07_action_state_consistency** | pipeline-preserving stateful analysis: join lazy frames, run `.action_state_consistency(...)`, and inspect passing/failing verdict metadata without PyAV. |
+| **notebooks/quickstart_colab** | the two-minute tour, runnable in Colab: self-calibrated action-state consistency flags the clip whose key presses don't move the camera, `rare` and `weighted` sampling lift hard turns and collisions far above their natural share, and the curated shards are written with `config.json` and an HTML stats report. |
 | **notebooks/gameplay_stats** | JupyterLab lifecycle: automatic notebook progress, uncurated/curated/emitted stats, gameplay plots, and optional synchronized before/after video review. |
 | **notebooks/slam_kurious** | output-free SLAM reconstruction, trajectory curation, and notebook point-cloud exploration. |
 | **public_data/ett** | real data, pipeline API only: infer a schema from an hourly transformer CSV, bin day-length windows on load and temperature swing, and select a spread — no schema, adapter, or strategy dict. |
