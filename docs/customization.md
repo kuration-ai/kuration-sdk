@@ -23,6 +23,8 @@ pipeline = pipeline.using(local)
 A method returns one finite priority per segment. A filter accepts
 `(segments, feature_names, seed=, workers=, **parameters)` and returns retained segments. A
 container supplies an extension plus writer and reader callables through `register_container`.
+A publish hook, `hook(event) -> None` registered with `register_publish_hook`, runs once after a
+dataset is committed (see [Dataset published hooks](output.md#dataset-published-hooks)).
 Plugins loaded by a JSON job register the same names before preflight, so unknown names and bad
 parameters fail before source rows are read.
 

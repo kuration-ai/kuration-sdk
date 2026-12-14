@@ -142,6 +142,7 @@ Registered via a loop in `src/kuration/core/output/containers.py` with `capabili
 | `stats` | `matplotlib>=3.8` | `StatsReport.plot()` |
 | `p2p` | `protobuf>=5.29.6` | Open P2P example only |
 | `cli` | `jsonschema>=4.21` | `kur-validate --json-schema` |
+| `yaml` | `pyyaml>=6.0.1` | YAML job specs (`.yaml`/`.yml`) for every `kur-*` job CLI |
 | `pixel-shift` | `opencv-python>=4.9` | operator + transform `aintropy/pixel-shift` |
 | `action-state` | `opencv-python>=4.9` | operator + analyzer (dataset mode) + scorer (live pipeline) `aintropy/action-state-consistency` |
 | `collision` | `trimesh>=4`, `rtree>=1.0` | operator/transform `aintropy/collision`; operator/analyzer `aintropy/collision-directional`; adapters `aintropy/collision-asg`, `aintropy/collision-teapearce` |

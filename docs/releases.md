@@ -1,8 +1,33 @@
 # Release notes
 
-These notes highlight user-visible changes in the current release candidate. The repository
+These notes highlight user-visible changes in each release. The repository
 [changelog](changelog.md) is the authoritative
 history for every release.
+
+## `0.3.0`
+
+`0.3.0` extends the supported surface additively; nothing is removed or renamed. It:
+
+- adds `kur hub-export` (also `kur-hub-export`, module `kuration.core.hub_export`), which builds a
+  pinned curate job and a `scrawler.handoff/v1` manifest from a LeRobot v2 or v3 dataset on the
+  Hugging Face Hub, using only public Hub metadata and no other package (see [jobs](jobs.md)).
+  Datasets with list-valued columns are refused as `needs_conversion` until the adapters read them.
+
+See the [0.3.0 changelog](changelog.md#030) for the complete list.
+
+## `0.2.0`
+
+`0.2.0` extends the supported surface additively; nothing is removed or renamed. It:
+
+- accepts YAML job specs (`.yaml` or `.yml`) in every `kur-*` job command, read by a strict
+  JSON-compatible YAML reader and validated by the same job JSON Schema (new optional `yaml`
+  extra; see [jobs](jobs.md));
+- adds a generic dataset-published hook, `register_publish_hook`, that runs once after a dataset
+  is committed, with optional job keys `context` and `on_hook_error` (see [output](output.md));
+  and
+- raises the minimum `ray` to 2.57.0, the first release that fixes CVE-2026-126195.
+
+See the [0.2.0 changelog](changelog.md#020) for the complete list.
 
 ## `0.1.0`, the first public release
 

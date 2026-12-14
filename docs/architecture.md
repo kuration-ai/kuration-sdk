@@ -188,6 +188,7 @@ by name; only someone *implementing* a new one needs the distinction below.
 | a new pool-ranking algorithm | `register_method` | branching in selection core |
 | a reusable pre-selection exclusion | `register_filter` | an undocumented predicate |
 | a new on-disk container | `register_container` | the writer |
+| a side effect once a dataset is committed (index, notify, copy) | `register_publish_hook` | a branch in the writer |
 | a reusable output policy | `register_preset` | bypassing `OutputSpec` validation |
 
 ### Plugin discovery

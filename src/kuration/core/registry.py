@@ -10,7 +10,7 @@ import re
 from typing import Any, Callable, Optional
 
 _KINDS = {"adapter", "metric", "scorer", "encoder", "method", "filter", "container",
-          "preset", "operator", "transform", "analyzer"}
+          "preset", "operator", "transform", "analyzer", "publish_hook"}
 _NAME = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_.-]*(?:/[A-Za-z0-9][A-Za-z0-9_.-]*)?$")
 _JSON_SCHEMA_TYPES = {"string", "integer", "number", "boolean", "object", "array", "null"}
 _PARAMETER_SCHEMA_KEYS = {
@@ -418,6 +418,18 @@ class Registry:
 
     def register_preset(self, name: str, component: Any, **metadata) -> None:
         self.register("preset", name, component, **metadata)
+
+    def register_publish_hook(self, name: str, component: Any, *, fatal: bool = True,
+                              **metadata) -> None:
+        """Register a callable run once after a dataset artifact is committed.
+
+        The component receives one ``DatasetPublished`` event (see
+        :mod:`kuration.core.output.hooks`); ``fatal`` is recorded as the ``fatal`` capability.
+        """
+        if not callable(component):
+            raise ValueError("publish hook must be callable")
+        capabilities = {**dict(metadata.pop("capabilities", None) or {}), "fatal": bool(fatal)}
+        self.register("publish_hook", name, component, capabilities=capabilities, **metadata)
 
     def register_operator(self, name: str, component: Any, **metadata) -> None:
         """Register a compositional operator exposed as a ``Pipeline`` method."""

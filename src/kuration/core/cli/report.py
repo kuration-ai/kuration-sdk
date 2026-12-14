@@ -18,7 +18,7 @@ from .job import resolve_job
 
 def main() -> None:
     ap = argparse.ArgumentParser(description="Distribution/quality report for a dataset.")
-    ap.add_argument("job", help="Path to the job JSON.")
+    ap.add_argument("job", help="Path to the job spec (JSON, or YAML with a .yaml/.yml suffix).")
     ap.add_argument("--out", default=None,
                     help="Write the full report JSON here (refuses an existing file).")
     ap.add_argument("--force", action="store_true",

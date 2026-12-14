@@ -5,6 +5,39 @@ change documented APIs with the notice and deprecation process in `docs/compatib
 
 ## Unreleased
 
+- Advanced the development version to `0.3.1.dev0` after the 0.3.0 release (no behavior change).
+
+## 0.3.0
+
+Released 2026-12-10. Adds `kur hub-export`, a scrawler-free way to turn a Hugging Face Hub LeRobot dataset into a
+curate job and hand-off manifest.
+
+- Added `kur-hub-export` (`kur hub-export`) and `kuration.core.hub_export`: build a pinned curate job
+  and a `scrawler.handoff/v1` manifest from a LeRobot v2/v3 dataset on the Hugging Face Hub, using only
+  public Hub metadata and no other package. See `docs/jobs.md`.
+- Advanced the development version to `0.2.1.dev0` after the 0.2.0 release (no behavior change).
+
+## 0.2.0
+
+Released 2026-12-09. Adds YAML job specs and a dataset-published hook extension point, and raises
+the minimum `ray` to 2.57.0.
+
+- Added a generic dataset-published extension point. `register_publish_hook(name, hook, *, fatal=True)`
+  registers a `hook(event: DatasetPublished) -> None` (new `publish_hook` component kind, listed by
+  `kur-list publish-hooks`, loadable from `kuration.plugins` entry points or a job's `plugins`)
+  that runs once after `write_dataset`, `kur-curate` or `Pipeline.output()` has committed a dataset,
+  receiving the output directory, final manifest, `DatasetWriteResult`, write parameters and a
+  free-form `context`. Jobs gain optional `context` and `on_hook_error` keys (also in the job JSON
+  Schema); failures raise `PublishHookError` or warn, per hook or per job. With no hook registered
+  nothing changes. See `docs/output.md`.
+- Added YAML job specs. Every `kur-*` job command (`kur-validate`, `kur-explain`, `kur-preview`,
+  `kur-curate`, `kur-experiment`, `kur-report`, and the `kur` dispatcher) now accepts a `.yaml` or
+  `.yml` job, decoded by a strict JSON-compatible YAML reader (YAML 1.2 core scalars, no aliases,
+  non-string or duplicate keys, non-finite numbers, or non-standard tags) and validated by the same
+  JSON Schema as JSON jobs. JSON reading is unchanged. PyYAML is the new optional `yaml` extra
+  (also in `all` and `dev`). See `docs/jobs.md`.
+- Raised the minimum `ray` to 2.57.0 (the `ray` extra, the dev dependencies and the minimum-versions constraints), the first
+  release that fixes CVE-2026-126195, so the minimum dependency vulnerability audit passes again.
 - Added live RTSP sources. `input("rtsp://camera/stream", duration=60)` records each stream to a
   local MP4 for the given seconds, several cameras at the same time, then curates the recordings
   like any other video; `record_to=` keeps them. `record_stream()` records on its own. Recording

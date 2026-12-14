@@ -1,0 +1,130 @@
+{
+ "lerobot_v2": {
+  "adapter": {
+   "fields": {
+    "done": "done",
+    "observation_state": "observation.state",
+    "reward": "reward"
+   },
+   "path": "hf://datasets/acme/robo@aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/data/chunk-*/episode_*.parquet",
+   "source_per": "part",
+   "time_column": "timestamp",
+   "type": "parquet-dataset"
+  },
+  "job_schema_version": "1.0",
+  "out": "curated",
+  "output_preset": {
+   "categorical": "omit",
+   "name": "numpy-timeseries"
+  },
+  "schema": {
+   "entity_axis": "agent",
+   "fields": {
+    "done": {
+     "kind": "categorical"
+    },
+    "observation_state": {
+     "kind": "scalar"
+    },
+    "reward": {
+     "kind": "scalar"
+    }
+   },
+   "name": "hf__acme__robo",
+   "sample_hz": 30.0
+  },
+  "seed": 0,
+  "segmenter": {
+   "stride": 64,
+   "window": 64
+  },
+  "strategy": {
+   "binning": {
+    "axes": [
+     {
+      "bins": 4,
+      "metric": "m"
+     }
+    ]
+   },
+   "define": {
+    "m": {
+     "reduce": "mean",
+     "source": "agent.observation_state"
+    }
+   },
+   "name": "scaffold",
+   "selection": {
+    "method": "uniform-bins"
+   }
+  },
+  "test_hours": 0.0,
+  "train_hours": 1.0
+ },
+ "lerobot_v3": {
+  "adapter": {
+   "dataset": "acme/robo",
+   "fields": {
+    "done": "done",
+    "observation_state": "observation.state",
+    "reward": "reward"
+   },
+   "load_kwargs": {
+    "revision": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+   },
+   "source_column": "episode_index",
+   "split": "train",
+   "time_column": "timestamp",
+   "type": "huggingface"
+  },
+  "job_schema_version": "1.0",
+  "out": "curated",
+  "output_preset": {
+   "categorical": "omit",
+   "name": "numpy-timeseries"
+  },
+  "schema": {
+   "entity_axis": "agent",
+   "fields": {
+    "done": {
+     "kind": "categorical"
+    },
+    "observation_state": {
+     "kind": "scalar"
+    },
+    "reward": {
+     "kind": "scalar"
+    }
+   },
+   "name": "hf__acme__robo",
+   "sample_hz": 30.0
+  },
+  "seed": 0,
+  "segmenter": {
+   "stride": 64,
+   "window": 64
+  },
+  "strategy": {
+   "binning": {
+    "axes": [
+     {
+      "bins": 4,
+      "metric": "m"
+     }
+    ]
+   },
+   "define": {
+    "m": {
+     "reduce": "mean",
+     "source": "agent.observation_state"
+    }
+   },
+   "name": "scaffold",
+   "selection": {
+    "method": "uniform-bins"
+   }
+  },
+  "test_hours": 0.0,
+  "train_hours": 1.0
+ }
+}

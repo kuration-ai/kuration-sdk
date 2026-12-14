@@ -20,8 +20,11 @@ _COMMON = {
 _CURATE = {
     "output", "output_preset", "encoder", "train_hours", "test_hours", "out", "resume", "force",
     "span_steps", "span_seconds", "clip_aggregate", "memory_budget", "batch_size",
-    "checkpoint_dir", "spill_dir", "approximation", "max_in_flight",
+    "checkpoint_dir", "spill_dir", "approximation", "max_in_flight", "context",
+    "on_hook_error",
 }
+# Optional curate keys that do not by themselves make a job a curate job.
+_CURATE_OPTIONAL = {"context", "on_hook_error"}
 _EXPERIMENT = {"arms", "baseline", "target_size"}
 
 
@@ -44,7 +47,7 @@ class ResolvedJob:
 def job_kind(job: dict) -> str:
     if "arms" in job:
         return "experiment"
-    if set(job) & (_CURATE | {"output_preset"}):
+    if set(job) & ((_CURATE - _CURATE_OPTIONAL) | {"output_preset"}):
         return "curate"
     return "report"
 
@@ -206,6 +209,10 @@ def resolve_job(job: dict, *, enumerate_sources: bool = True) -> ResolvedJob:
         _positive_int(job, "memory_budget", 0)
     if job.get("approximation", "exact") not in {"exact", "approximate"}:
         raise ValueError("approximation must be 'exact' or 'approximate'")
+    if "context" in job and not isinstance(job["context"], dict):
+        raise ValueError("context must be an object (a free-form mapping)")
+    if "on_hook_error" in job and job["on_hook_error"] not in {"raise", "warn"}:
+        raise ValueError("on_hook_error must be 'raise' or 'warn'")
     for name in ("checkpoint_dir", "spill_dir"):
         if name in job and (not isinstance(job[name], str) or not job[name]):
             raise ValueError(f"{name} must be a non-empty path string")

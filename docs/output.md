@@ -197,6 +197,55 @@ flattening). Manifest entry order is deterministic (sorted by source/entity/span
 job, SDK version, adapter/encoder/callback code and state, and source metadata. Resume refuses
 to reuse shards when any fingerprinted input changes.
 
+## Dataset published hooks
+
+A **publish hook** is a generic extension point for work that must happen once a dataset exists:
+registering it in a catalog, copying it elsewhere, notifying a service. It is registered like
+any other component (`register_publish_hook`, kind `publish_hook`, listed by `kur-list
+publish-hooks`) and can come from a module named in a job's `plugins`, an installed
+`kuration.plugins` entry point, or the process that calls `write_dataset`. The SDK ships none and
+never names any; with no hook registered nothing runs, nothing extra is read, and results are
+unchanged.
+
+```python
+from kuration import register_publish_hook
+
+@register_publish_hook("acme/notify", description="Announce a new dataset", fatal=True)
+def notify(event):                       # event: kuration.DatasetPublished
+    print(event.out_dir, event.manifest["count"], dict(event.context))
+```
+
+The hook is called as `hook(event) -> None` (the return value is ignored), **once** per written
+dataset, after every shard, `dataset_manifest.json`, `config.json` and the commit record are
+durable (the artifact is already readable and verifiable). It is called by `kur-curate`,
+`write_dataset`, and both `Pipeline.output()` paths (hours and count); `kur-import` conversions
+do not call hooks. `event` is a frozen `DatasetPublished`:
+
+| field | value |
+|---|---|
+| `out_dir` | the dataset directory or URI exactly as written (local path or `gs://`/`s3://`/`az://`) |
+| `result` | the `DatasetWriteResult` (or the count path's result dict); treat as read-only |
+| `manifest` | the parsed final `dataset_manifest.json` (`count`, `shards`, `budget`) |
+| `params` | the write parameters: `train_hours`, `test_hours`, `seed`, `sample_hz`, `workers`, `on_error`, `span_steps`, ... (the count path reports `n`, `seed`, `workers`, `on_error`, `executor`, `sample_hz`) |
+| `context` | a read-only mapping the caller supplied; `{}` when none. From a job: its `context` object. From the Python API: the `context=` argument of `write_dataset`, or the pipeline's `with_metadata` namespaces. The SDK assigns it no meaning, so labels, owner or run identifiers belong here |
+| `job` | the whole job spec when the write came from `kur-curate`, else `None` |
+
+Hooks run in name order and each receives private copies of `params`, `context` and `job`. All
+hooks run even if an earlier one fails. When any ran, `result["publish_hooks"]` lists
+`{"name", "status": "ok" | "failed", ...}` for each.
+
+**Failure policy.** The dataset is committed before any hook runs, so a failing hook can never
+leave a half-written artifact. A hook registered with `fatal=True` (the default) makes the write
+raise `PublishHookError` (one-line `error:` in the CLIs, exit 1) that names the hook and states
+the dataset is complete; `fatal=False` only emits a `RuntimeWarning`. A job's `on_hook_error`
+(`"raise"` or `"warn"`), or the `on_hook_error=` argument of `write_dataset`, overrides every
+hook's own setting. `KeyboardInterrupt` and `SystemExit` are never swallowed.
+
+Entry-point and `plugins` hooks are discovered like every other plugin, including the
+`include_plugin_entry_points` switch of a job. `write_dataset` called from Python uses the
+registry you pass (or the default one) and does not scan entry points itself: call
+`kuration.load_plugins()` first if an installed hook should apply.
+
 ## Reading a dataset back
 
 The write side produces shards + a manifest; the read side turns them back into arrays. This is

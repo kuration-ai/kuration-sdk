@@ -10,7 +10,7 @@ from __future__ import annotations
 import json
 import math
 from datetime import datetime, timezone
-from typing import Any, Callable, Iterable, Optional
+from typing import Any, Callable, Iterable, Mapping, Optional
 
 from ..adapters.base import InputAdapter
 from ..binning import bin_segments
@@ -319,7 +319,10 @@ def _write_dataset_impl(out_dir: str, *, schema: SchemaSpec, adapter: InputAdapt
                         batch_size: int = 1024,
                         checkpoint_dir: str | None = None, spill_dir: str | None = None,
                         approximation: str = "exact", max_in_flight: int = 2,
-                        _config_updates: Optional[dict] = None) -> DatasetWriteResult:
+                        _config_updates: Optional[dict] = None,
+                        context: Optional[Mapping[str, Any]] = None,
+                        on_hook_error: Optional[str] = None,
+                        job_spec: Optional[Mapping[str, Any]] = None) -> DatasetWriteResult:
     """`workers>1` parallelizes the feature pass; `on_error='skip'` logs + skips bad sources;
     `resume=True` skips re-writing shards whose files already exist.
 
@@ -329,6 +332,8 @@ def _write_dataset_impl(out_dir: str, *, schema: SchemaSpec, adapter: InputAdapt
 
     `streaming=True` scores and writes out-of-core when the adapter provides a bounded-memory
     tick iterator. Adapters that cannot honor that contract reject the option loudly."""
+    from .hooks import validate_on_hook_error
+    validate_on_hook_error(on_hook_error)
     started = datetime.now(timezone.utc).isoformat()
     sources = list(sources)
     sample_hz = schema.sample_hz if sample_hz is None else sample_hz
@@ -655,8 +660,21 @@ def _write_dataset_impl(out_dir: str, *, schema: SchemaSpec, adapter: InputAdapt
     write_config(f"{out_dir}/config.json", cfg)
     from ..manifest import commit_dataset
     commit_dataset(out_dir)
-    return DatasetWriteResult(dataset=str(out_dir), shards=entries, split=split,
-                              admitted=admitted, results=results, errors=errors)
+    write_result = DatasetWriteResult(dataset=str(out_dir), shards=entries, split=split,
+                                      admitted=admitted, results=results, errors=errors)
+    from .hooks import run_publish_hooks
+    run_publish_hooks(
+        out_dir, write_result,
+        params={"train_hours": train_hours, "test_hours": test_hours, "seed": seed,
+                "sample_hz": sample_hz, "clip_aggregate": clip_aggregate,
+                "span_steps": span_steps, "span_seconds": span_seconds, "workers": workers,
+                "on_error": on_error, "resume": resume, "force": force,
+                "streaming": streaming, "executor": executor,
+                "memory_budget": memory_budget, "batch_size": batch_size,
+                "approximation": approximation, "max_in_flight": max_in_flight},
+        context=context, job=job_spec, registry=registry or strategy.registry,
+        on_hook_error=on_hook_error)
+    return write_result
 
 
 def write_dataset(out_dir: str, *, schema: SchemaSpec, adapter: InputAdapter,
@@ -674,8 +692,17 @@ def write_dataset(out_dir: str, *, schema: SchemaSpec, adapter: InputAdapter,
                   batch_size: int = 1024,
                   checkpoint_dir: str | None = None, spill_dir: str | None = None,
                   approximation: str = "exact",
-                  max_in_flight: int = 2) -> DatasetWriteResult:
-    """Write the best spans for an hours budget as one committed dataset artifact."""
+                  max_in_flight: int = 2, context: Optional[Mapping[str, Any]] = None,
+                  on_hook_error: Optional[str] = None,
+                  job_spec: Optional[Mapping[str, Any]] = None) -> DatasetWriteResult:
+    """Write the best spans for an hours budget as one committed dataset artifact.
+
+    After the commit, every registered publish hook (``register_publish_hook``) is called once
+    with a ``DatasetPublished`` event carrying this call's parameters plus ``context`` (a
+    free-form mapping the SDK never interprets) and ``job_spec`` (the whole job when the caller
+    is ``kur-curate``). ``on_hook_error`` is ``"raise"``, ``"warn"``, or ``None`` (each hook's
+    own setting). With no hook registered nothing happens.
+    """
     from ..io import _normalize_explicit_path
     out_dir = _normalize_explicit_path(out_dir, label="out_dir")
     sources = list(sources)
@@ -691,4 +718,5 @@ def write_dataset(out_dir: str, *, schema: SchemaSpec, adapter: InputAdapter,
             force=force, streaming=streaming, progress=progress, transforms=transforms,
             registry=registry, executor=executor, memory_budget=memory_budget,
             batch_size=batch_size, checkpoint_dir=checkpoint_dir, spill_dir=spill_dir,
-            approximation=approximation, max_in_flight=max_in_flight)
+            approximation=approximation, max_in_flight=max_in_flight, context=context,
+            on_hook_error=on_hook_error, job_spec=job_spec)
