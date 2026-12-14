@@ -5,6 +5,12 @@ change documented APIs with the notice and deprecation process in `docs/compatib
 
 ## Unreleased
 
+- Added live RTSP sources. `input("rtsp://camera/stream", duration=60)` records each stream to a
+  local MP4 for the given seconds, several cameras at the same time, then curates the recordings
+  like any other video; `record_to=` keeps them. `record_stream()` records on its own. Recording
+  copies the compressed video without re-encoding and starts at a key frame. Usernames and
+  passwords in stream URLs never reach file names, messages, or recorded operations. Works with
+  the existing `[video]` extra (PyAV 12 and later).
 - Fixed `kuration.selection` offering `ClassVar` (a `typing` import in `operations.py`) as an
   operation type: the resolver listed it in the `Available:` hint and would resolve
   `{"type": "ClassVar"}` to `typing.ClassVar`. It now uses the catalog's `__all__`.
