@@ -40,9 +40,9 @@
 
 ## Operate
 
-- [Jobs and CLI](https://raw.githubusercontent.com/kuration-ai/kuration-sdk/main/docs/jobs.md): The `kur-*` CLIs run a whole pipeline from **one JSON document**.
+- [Jobs and CLI](https://raw.githubusercontent.com/kuration-ai/kuration-sdk/main/docs/jobs.md): The `kur-*` CLIs run a whole pipeline from **one JSON document** (or the equivalent YAML, see YAML jobs).
 - [Compatibility](https://raw.githubusercontent.com/kuration-ai/kuration-sdk/main/docs/compatibility.md): The package is currently a `0.x` beta.
-- [Release notes](https://raw.githubusercontent.com/kuration-ai/kuration-sdk/main/docs/releases.md): These notes highlight user-visible changes in the current release candidate.
+- [Release notes](https://raw.githubusercontent.com/kuration-ai/kuration-sdk/main/docs/releases.md): These notes highlight user-visible changes in each release.
 - [Community and support](https://raw.githubusercontent.com/kuration-ai/kuration-sdk/main/docs/community.md): Kuration is developed in the open.
 - [Releasing](https://raw.githubusercontent.com/kuration-ai/kuration-sdk/main/docs/releasing.md): The CI workflow tests Python 3.11 through 3.14, declared minimum dependencies, core-only installs, macOS and Windows smoke paths, and each optional integration at both current and minimum versions.
 

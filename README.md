@@ -15,12 +15,19 @@
 [![Design notes](https://img.shields.io/badge/design-notes-lightgrey?style=flat)](https://github.com/kuration-ai/kuration-sdk/blob/main/DESIGN.md)
 [![Issues](https://img.shields.io/badge/issues-open-blue?style=flat)](https://github.com/kuration-ai/kuration-sdk/issues)
 
+[![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/kuration-ai/kuration-sdk/blob/main/examples/notebooks/quickstart_colab.ipynb)
+
+**New here?** [Try it in Colab](https://colab.research.google.com/github/kuration-ai/kuration-sdk/blob/main/examples/notebooks/quickstart_colab.ipynb) (two minutes, nothing to install) or jump to [Getting started](#getting-started).
+
 Physical AI has a sample efficiency problem. It is generating millions of hours of videos, to find a small sample of training ready sets. Missing piece is ETL or curation operators designed from first principles to address the challenge unique to the world model training. Raw gameplay video clips is often considered a gold mine to train world models but in absence of sophisticated curation it's garbage. Kuration SDK is open source repo built to solve it while we were pre-training the world model.  
 
 - **[Kuration SDK: Addressing the Virtual2Real Gap via Data Curation](https://arxiv.org/abs/2610.09305)**
 - **[LeCuration: A Tiny World Model as a Data Curation Multi-Tool](https://arxiv.org/abs/2610.09285v1)**
 
 ## Contents
+
+<details>
+<summary><b>Read more:</b> full list of sections</summary>
 
 1. [Kuration SDK](#kuration-sdk-1)
 2. [Out of the box operators](#out-of-the-box-operators-in-kuration-sdk)
@@ -48,6 +55,8 @@ Physical AI has a sample efficiency problem. It is generating millions of hours 
 12. [Read more](#read-more)
 13. [Project status](#project-status)
 14. [Contributing](#contributing)
+
+</details>
 
 ## Kuration SDK  
 
@@ -97,6 +106,9 @@ inconclusive. It audits a written, curated dataset whose shards hold `frames` an
 modalities, so re-open that dataset as the pipeline input. Once
 `import kuration.gameplay as gameplay` has registered the operator:
 
+<details>
+<summary><b>Read more:</b> code and details</summary>
+
 ```python
 from kuration import CuratedDatasetAdapter, input
 
@@ -124,6 +136,8 @@ analyzer result on its own, without the pipeline.
   <sub><em>The clip is flagged by the model as it has two instances where the player collides with the wall.</em></sub>
 </p>
 
+</details>
+
 ### II. Collision awareness (gameplay)
 
 The interaction moments a world model needs are the ones good players avoid. `collision` finds
@@ -141,6 +155,9 @@ and classifies wall-hits (`head_on`, `angled`, `W_slide`, `WA_slide`, `slide_end
 Most gameplay footage has no sense of place. `slam_reconstruct` reconstructs a camera's 3D path from
 raw video with loop closure. `slam_quality` scores each window for gaps, impossible motion, and
 scale. `slam_motion_diversity` bins windows by path length, turning, and spatial extent:
+
+<details>
+<summary><b>Read more:</b> code and reports</summary>
 
 ```python
 import kuration.gameplay as gameplay
@@ -168,6 +185,8 @@ pipeline, the evidence panel shows real frames and the action stream around each
 as a standalone HTML file. `join_video` (core, always available) pairs an action log with a video,
 frame by frame — the primitive `pixel_shift`, `action_state_consistency`, and the SLAM operators
 above all build on it.
+
+</details>
 
 ### IV. Spatial coverage (general)
 
@@ -216,6 +235,9 @@ for anything the gallery doesn't cover.
 
 ### Sampling methods
 
+<details>
+<summary><b>Read more:</b> the eleven sampling methods</summary>
+
 Eleven methods, invoked via `.sample("name", ...)`.
 
 - Coverage: `equal` / `uniform-bins`, `cluster-balanced`, `k-center`, `facility-location`
@@ -223,7 +245,12 @@ Eleven methods, invoked via `.sample("name", ...)`.
 - Rarity: `rare` (density-inverse), `typical` (prototype-favoring)
 - Predicate-only: `filter`
 
+</details>
+
 ### Data source adapters
+
+<details>
+<summary><b>Read more:</b> the eleven adapters</summary>
 
 Eleven registered adapters, invoked via `input(...)`:
 
@@ -233,15 +260,30 @@ Eleven registered adapters, invoked via `input(...)`:
 - `curated`: re-curate a previously-curated Kuration dataset
 - `aintropy/slam-trajectory`, `aintropy/collision-asg`, `aintropy/collision-teapearce`: gameplay-specific
 
+</details>
+
 ### Output formats and presets
+
+<details>
+<summary><b>Read more:</b> the seven output formats</summary>
 
 Seven total: `numpy-timeseries`, `pytorch-sequences`, `tabular` (flat Parquet), plus four raw shard containers (`npz`, `json`, `parquet`, `hdf5`).
 
+</details>
+
 ### Pre-selection filters
+
+<details>
+<summary><b>Read more:</b> the two filters</summary>
 
 Two: `anomaly` (Isolation Forest), `dedup` (SemDeDup).
 
+</details>
+
 ### Pipeline methods
+
+<details>
+<summary><b>Read more:</b> pipeline methods</summary>
 
 Core methods used by the shipped operations: `.window()`, `.measure()`, `.filter()`, `.bin()`, `.sample()`, `.split()`, `.output()`, `.options()`, `.describe()`, `.collect()`. Pipeline exposes additional methods for tagging, scoring, video joins, previewing, and lifecycle stats.
 
@@ -249,9 +291,14 @@ Full inventory with parameters, extras, and runtime dependencies at [`docs/opera
 
 Every gallery operation is transparent about the primitives it calls. Run `.describe()` on the resulting pipeline and you see the exact chain. Drop the `kuration.selection` imports and your custom pipelines still work. No lock-in.
 
+</details>
+
 ## Reproducibility
 
 Every run of Kuration SDK is deterministic. Commit a config file alongside your training code, and a teammate re-running it against the same package versions a year from now produces the same curated dataset.
+
+<details>
+<summary><b>Read more:</b> three ways to run the same operation</summary>
 
 Same operation, three equivalent invocation styles. The three are guaranteed to produce identical results, enforced by test.
 
@@ -276,9 +323,14 @@ result = run(pipeline, config).collect()
 
 The config-dict form is the artifact you commit. Same package versions plus the same `curate.yaml` produce the same curated dataset.
 
+</details>
+
 ## Writing your own operation
 
 Any Python class with `.apply(pipeline) -> pipeline` is a valid operation. No inheritance, no registration required. Six lines for a domain-specific example:
+
+<details>
+<summary><b>Read more:</b> a six-line example</summary>
 
 ```python
 from dataclasses import dataclass
@@ -311,6 +363,8 @@ For the fuller extension model — compositional vs. transform-backed operators,
 contract testing — see [`docs/operators.md`](https://kuration-ai.github.io/kuration-sdk/operators/) and
 [`docs/customization.md`](https://kuration-ai.github.io/kuration-sdk/customization/); for the config-driven runner shown above, see
 [`docs/selection.md`](https://kuration-ai.github.io/kuration-sdk/selection/).
+
+</details>
 
 
 ## Getting started
@@ -362,6 +416,9 @@ the manifest, so resume and verification are safe.
 
 Kuration's core has NumPy-only dependencies and handles in-memory, CSV, JSON, and NPZ workflows. Add only the integrations a pipeline needs:
 
+<details>
+<summary><b>Read more:</b> install lines and gameplay operators</summary>
+
 ```bash
 pip install "kuration-sdk[methods,parquet]"  # selection methods + Parquet
 pip install "kuration-sdk[video]"            # PyAV video frames
@@ -381,6 +438,8 @@ the backend-neutral fsspec layer for environments that manage provider packages 
 and `collision`. Importing the module registers them on the standard `Pipeline` class, so
 an ordinary pipeline can call them as methods — it doesn't create a separate `Pipeline`
 class. See each operator's worked example and clip in [Use cases](#use-cases) below.
+
+</details>
 
 ## Use cases
 
@@ -407,6 +466,7 @@ class. See each operator's worked example and clip in [Use cases](#use-cases) be
 | Operate or audit generated artifacts | [Output and integrity](https://kuration-ai.github.io/kuration-sdk/output/) |
 | Look up an exact Python signature | [API reference](https://kuration-ai.github.io/kuration-sdk/api/) |
 | Understand internals and extension boundaries | [Architecture](https://kuration-ai.github.io/kuration-sdk/architecture/) |
+| Point a coding assistant at the docs | [`llms.txt`](https://kuration-ai.github.io/kuration-sdk/llms.txt) |
 
 The **[documentation home](https://kuration-ai.github.io/kuration-sdk/)** groups the complete documentation by getting
 started, guides, extensions, operations, and reference.
@@ -418,6 +478,9 @@ started, guides, extensions, operations, and reference.
 - [ROADMAP.md](https://github.com/kuration-ai/kuration-sdk/blob/main/ROADMAP.md) for what's shipped, next, and planned.
 
 ### CLI reference
+
+<details>
+<summary><b>Read more:</b> kur-list and kur-describe</summary>
 
 `kur-list` and `kur-describe` are installed alongside the library and cover every registered
 component kind, not just operators.
@@ -438,6 +501,8 @@ kur-describe operator kuration/balanced-selector
 ```
 
 Shows one component's docstring and parameter contract.
+
+</details>
 
 ## Read more
 
