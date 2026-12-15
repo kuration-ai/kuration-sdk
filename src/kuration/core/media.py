@@ -229,6 +229,38 @@ class PyAVMediaProvider:
                 yield FrameRef(uri, source_id or uri, i, timestamp, stream.index, frame.pts,
                                (tb.numerator, tb.denominator))
 
+    @staticmethod
+    def _decode_with_jumps(container, stream, wanted_pts, keyframes, out) -> None:
+        """Decode only what is needed: jump to a later keyframe when that skips frames."""
+        from bisect import bisect_right
+        targets = sorted(wanted_pts)
+        ti = 0
+        reached = float("-inf")  # highest presentation time decoded so far
+        while ti < len(targets):
+            key = keyframes[max(bisect_right(keyframes, targets[ti]) - 1, 0)]
+            container.seek(min(key, targets[ti]), stream=stream, backward=True, any_frame=False)
+            ended = True
+            for frame in container.decode(stream):
+                if frame.pts is None:
+                    continue
+                pts = int(frame.pts)
+                reached = max(reached, pts)
+                positions = wanted_pts.get(pts)
+                if positions:
+                    value = frame.to_ndarray(format="rgb24")
+                    for pos in positions:
+                        out[pos] = value
+                while ti < len(targets) and targets[ti] <= pts:
+                    ti += 1
+                if ti >= len(targets):
+                    return
+                ahead = keyframes[max(bisect_right(keyframes, targets[ti]) - 1, 0)]
+                if ahead > reached:  # a keyframe past where we are: skip to it
+                    ended = False
+                    break
+            if ended:
+                return
+
     def decode_batch(self, refs: Iterable[FrameRef]) -> np.ndarray:
         refs = list(refs)
         if not refs:
@@ -259,17 +291,21 @@ class PyAVMediaProvider:
                            ((refs[indexes[0]], indexes) for indexes in wanted.values())
                            if ref.pts is not None})
             use_pts = len(wanted_pts) == len(wanted)
-            if use_pts:
-                container.seek(min(wanted_pts), stream=stream, backward=True, any_frame=False)
-            for i, frame in enumerate(container.decode(stream)):
-                positions = wanted_pts.get(int(frame.pts)) if use_pts and frame.pts is not None \
-                    else wanted.get(i)
-                if positions:
-                    value = frame.to_ndarray(format="rgb24")
-                    for pos in positions:
-                        out[pos] = value
-                if all(x is not None for x in out):
-                    break
+            keyframes = _keyframe_times(container, stream) if use_pts else []
+            if use_pts and keyframes:
+                self._decode_with_jumps(container, stream, wanted_pts, keyframes, out)
+            else:
+                if use_pts:
+                    container.seek(min(wanted_pts), stream=stream, backward=True, any_frame=False)
+                for i, frame in enumerate(container.decode(stream)):
+                    positions = wanted_pts.get(int(frame.pts)) if use_pts and frame.pts is not None \
+                        else wanted.get(i)
+                    if positions:
+                        value = frame.to_ndarray(format="rgb24")
+                        for pos in positions:
+                            out[pos] = value
+                    if all(x is not None for x in out):
+                        break
         missing = [refs[i].frame_index for i, x in enumerate(out) if x is None]
         if missing:
             raise ValueError(f"video {uri!r}: could not decode frame(s) {missing}")
@@ -299,6 +335,15 @@ def _packet_timestamps(container, stream) -> Optional[list[int]]:
     if any(b == a for a, b in zip(stamps, stamps[1:])):
         return None
     return stamps
+
+
+def _keyframe_times(container, stream) -> list[int]:
+    """Sorted presentation times of the keyframes of ``stream`` (packet headers only)."""
+    container.seek(0)
+    times = sorted(int(p.pts) for p in container.demux(stream)
+                   if p.is_keyframe and p.pts is not None)
+    container.seek(0)
+    return times
 
 
 class VideoAdapter:

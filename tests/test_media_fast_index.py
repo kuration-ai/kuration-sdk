@@ -68,3 +68,39 @@ def test_untrusted_packet_times_fall_back_to_decoding(tmp_path, monkeypatch):
     provider = PyAVMediaProvider()
     refs = list(provider.iter_refs(str(path)))
     assert [(r.frame_index, r.timestamp, r.pts) for r in refs] == _decoded_refs(provider, path)
+
+
+def _all_frames(path):
+    with av.open(str(path)) as container:
+        return {f.pts: f.to_ndarray(format="rgb24")
+                for f in container.decode(container.streams.video[0])}
+
+
+@pytest.mark.parametrize("codec,gop,bframes", [("mpeg4", 10, 2), ("libx264", 10, 2),
+                                               ("mpeg4", 250, 0)])
+def test_decode_batch_with_jumps_matches_full_decode(tmp_path, codec, gop, bframes):
+    path = tmp_path / "clip.mp4"
+    try:
+        _write(path, codec=codec, gop=gop, frames=80, bframes=bframes)
+    except Exception as exc:
+        pytest.skip(f"{codec} encoder unavailable: {exc}")
+    provider = PyAVMediaProvider()
+    refs = list(provider.iter_refs(str(path)))
+    expected = _all_frames(path)
+    for picks in ([0, 79], [5, 41, 77], [3, 4, 5, 60], [79, 2, 40], list(range(0, 80, 9))):
+        chosen = [refs[i] for i in picks]  # unsorted and repeated requests included
+        got = provider.decode_batch(chosen + chosen[:1])
+        for ref, frame in zip(chosen + chosen[:1], got):
+            assert np.array_equal(frame, expected[ref.pts])
+
+
+def test_decode_batch_without_keyframe_info_still_works(tmp_path, monkeypatch):
+    path = tmp_path / "clip.mp4"
+    _write(path, codec="mpeg4", gop=10, frames=40)
+    monkeypatch.setattr(media, "_keyframe_times", lambda *_a, **_k: [])
+    provider = PyAVMediaProvider()
+    refs = list(provider.iter_refs(str(path)))
+    expected = _all_frames(path)
+    got = provider.decode_batch([refs[3], refs[30]])
+    assert np.array_equal(got[0], expected[refs[3].pts])
+    assert np.array_equal(got[1], expected[refs[30].pts])
