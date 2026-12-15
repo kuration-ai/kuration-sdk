@@ -207,6 +207,16 @@ class PyAVMediaProvider:
             stream = next((s for s in container.streams if s.type == "video"), None)
             if stream is None:
                 raise ValueError(f"video {uri!r} contains no video stream")
+            # Fast path: read presentation times from packet headers instead of decoding
+            # every frame. Falls back to decoding when the headers cannot be trusted.
+            stamps = _packet_timestamps(container, stream)
+            if stamps is not None:
+                tb = Fraction(stream.time_base)
+                for i, pts in enumerate(stamps):
+                    yield FrameRef(uri, source_id or uri, i, float(pts * tb), stream.index, pts,
+                                   (tb.numerator, tb.denominator))
+                return
+            container.seek(0)
             previous = float("-inf")
             for i, frame in enumerate(container.decode(stream)):
                 if frame.pts is None or frame.time_base is None:
@@ -267,6 +277,28 @@ class PyAVMediaProvider:
         if len(shapes) != 1:
             raise ValueError(f"video {uri!r}: frame shape changed within a decode batch: {shapes}")
         return np.stack(out)  # type: ignore[arg-type]
+
+
+
+def _packet_timestamps(container, stream) -> Optional[list[int]]:
+    """Sorted presentation times of ``stream`` read from packets, without decoding.
+
+    Returns ``None`` when the packet headers cannot be trusted (a missing or repeated
+    time, or no time base), so the caller can decode instead.
+    """
+    if not stream.time_base:
+        return None
+    stamps: list[int] = []
+    for packet in container.demux(stream):
+        if packet.pts is None:
+            if packet.size == 0:  # end-of-stream flush packet
+                continue
+            return None
+        stamps.append(int(packet.pts))
+    stamps.sort()
+    if any(b == a for a, b in zip(stamps, stamps[1:])):
+        return None
+    return stamps
 
 
 class VideoAdapter:
