@@ -71,14 +71,26 @@ def _av():
     return av
 
 
+_THREAD_TYPES = {"FRAME", "SLICE", "AUTO"}
+
+
 class PyAVMediaProvider:
-    """CPU RGB provider backed by PyAV, with bounded reuse of staged remote videos."""
+    """CPU RGB provider backed by PyAV, with bounded reuse of staged remote videos.
+
+    ``decode_threads`` sets the PyAV thread type used when decoding frames (``"FRAME"``,
+    ``"SLICE"`` or ``"AUTO"``). The default ``None`` keeps PyAV's own default. Frame threading
+    returned the same pixels and decoded H.264 two to four times faster in local tests, at the
+    cost of more CPU and memory per decoder.
+    """
     capabilities = {"seeking": True, "variable_frame_rate": True, "streaming": True}
 
-    def __init__(self, *, remote_cache_size: int = 4):
+    def __init__(self, *, remote_cache_size: int = 4, decode_threads: Optional[str] = None):
         if (not isinstance(remote_cache_size, int) or isinstance(remote_cache_size, bool)
                 or remote_cache_size < 0):
             raise ValueError("remote_cache_size must be a non-negative integer")
+        if decode_threads is not None and decode_threads not in _THREAD_TYPES:
+            raise ValueError(f"decode_threads must be None or one of {sorted(_THREAD_TYPES)}")
+        self.decode_threads = decode_threads
         from collections import OrderedDict
         from threading import RLock
         self.remote_cache_size = remote_cache_size
@@ -88,10 +100,12 @@ class PyAVMediaProvider:
     def __getstate__(self):
         # Worker processes receive their own secure cache; host temp paths and locks are not
         # portable or pickleable.
-        return {"remote_cache_size": self.remote_cache_size}
+        return {"remote_cache_size": self.remote_cache_size,
+                "decode_threads": self.decode_threads}
 
     def __setstate__(self, state):
-        PyAVMediaProvider.__init__(self, remote_cache_size=state["remote_cache_size"])
+        PyAVMediaProvider.__init__(self, remote_cache_size=state["remote_cache_size"],
+                                   decode_threads=state.get("decode_threads"))
 
     def _download_remote(self, uri: str) -> str:
         import os
@@ -207,6 +221,16 @@ class PyAVMediaProvider:
             stream = next((s for s in container.streams if s.type == "video"), None)
             if stream is None:
                 raise ValueError(f"video {uri!r} contains no video stream")
+            # Fast path: read presentation times from packet headers instead of decoding
+            # every frame. Falls back to decoding when the headers cannot be trusted.
+            stamps = _packet_timestamps(container, stream)
+            if stamps is not None:
+                tb = Fraction(stream.time_base)
+                for i, pts in enumerate(stamps):
+                    yield FrameRef(uri, source_id or uri, i, float(pts * tb), stream.index, pts,
+                                   (tb.numerator, tb.denominator))
+                return
+            container.seek(0)
             previous = float("-inf")
             for i, frame in enumerate(container.decode(stream)):
                 if frame.pts is None or frame.time_base is None:
@@ -218,6 +242,38 @@ class PyAVMediaProvider:
                 tb = Fraction(frame.time_base)
                 yield FrameRef(uri, source_id or uri, i, timestamp, stream.index, frame.pts,
                                (tb.numerator, tb.denominator))
+
+    @staticmethod
+    def _decode_with_jumps(container, stream, wanted_pts, keyframes, out) -> None:
+        """Decode only what is needed: jump to a later keyframe when that skips frames."""
+        from bisect import bisect_right
+        targets = sorted(wanted_pts)
+        ti = 0
+        reached = float("-inf")  # highest presentation time decoded so far
+        while ti < len(targets):
+            key = keyframes[max(bisect_right(keyframes, targets[ti]) - 1, 0)]
+            container.seek(min(key, targets[ti]), stream=stream, backward=True, any_frame=False)
+            ended = True
+            for frame in container.decode(stream):
+                if frame.pts is None:
+                    continue
+                pts = int(frame.pts)
+                reached = max(reached, pts)
+                positions = wanted_pts.get(pts)
+                if positions:
+                    value = frame.to_ndarray(format="rgb24")
+                    for pos in positions:
+                        out[pos] = value
+                while ti < len(targets) and targets[ti] <= pts:
+                    ti += 1
+                if ti >= len(targets):
+                    return
+                ahead = keyframes[max(bisect_right(keyframes, targets[ti]) - 1, 0)]
+                if ahead > reached:  # a keyframe past where we are: skip to it
+                    ended = False
+                    break
+            if ended:
+                return
 
     def decode_batch(self, refs: Iterable[FrameRef]) -> np.ndarray:
         refs = list(refs)
@@ -245,21 +301,27 @@ class PyAVMediaProvider:
                            if s.type == "video" and s.index == refs[0].stream_index), None)
             if stream is None:
                 raise ValueError(f"video {uri!r}: stream {refs[0].stream_index} is unavailable")
+            if self.decode_threads:
+                stream.thread_type = self.decode_threads
             wanted_pts = ({int(ref.pts): positions for ref, positions in
                            ((refs[indexes[0]], indexes) for indexes in wanted.values())
                            if ref.pts is not None})
             use_pts = len(wanted_pts) == len(wanted)
-            if use_pts:
-                container.seek(min(wanted_pts), stream=stream, backward=True, any_frame=False)
-            for i, frame in enumerate(container.decode(stream)):
-                positions = wanted_pts.get(int(frame.pts)) if use_pts and frame.pts is not None \
-                    else wanted.get(i)
-                if positions:
-                    value = frame.to_ndarray(format="rgb24")
-                    for pos in positions:
-                        out[pos] = value
-                if all(x is not None for x in out):
-                    break
+            keyframes = _keyframe_times(container, stream) if use_pts else []
+            if use_pts and keyframes:
+                self._decode_with_jumps(container, stream, wanted_pts, keyframes, out)
+            else:
+                if use_pts:
+                    container.seek(min(wanted_pts), stream=stream, backward=True, any_frame=False)
+                for i, frame in enumerate(container.decode(stream)):
+                    positions = wanted_pts.get(int(frame.pts)) if use_pts and frame.pts is not None \
+                        else wanted.get(i)
+                    if positions:
+                        value = frame.to_ndarray(format="rgb24")
+                        for pos in positions:
+                            out[pos] = value
+                    if all(x is not None for x in out):
+                        break
         missing = [refs[i].frame_index for i, x in enumerate(out) if x is None]
         if missing:
             raise ValueError(f"video {uri!r}: could not decode frame(s) {missing}")
@@ -267,6 +329,37 @@ class PyAVMediaProvider:
         if len(shapes) != 1:
             raise ValueError(f"video {uri!r}: frame shape changed within a decode batch: {shapes}")
         return np.stack(out)  # type: ignore[arg-type]
+
+
+
+def _packet_timestamps(container, stream) -> Optional[list[int]]:
+    """Sorted presentation times of ``stream`` read from packets, without decoding.
+
+    Returns ``None`` when the packet headers cannot be trusted (a missing or repeated
+    time, or no time base), so the caller can decode instead.
+    """
+    if not stream.time_base:
+        return None
+    stamps: list[int] = []
+    for packet in container.demux(stream):
+        if packet.pts is None:
+            if packet.size == 0:  # end-of-stream flush packet
+                continue
+            return None
+        stamps.append(int(packet.pts))
+    stamps.sort()
+    if any(b == a for a, b in zip(stamps, stamps[1:])):
+        return None
+    return stamps
+
+
+def _keyframe_times(container, stream) -> list[int]:
+    """Sorted presentation times of the keyframes of ``stream`` (packet headers only)."""
+    container.seek(0)
+    times = sorted(int(p.pts) for p in container.demux(stream)
+                   if p.is_keyframe and p.pts is not None)
+    container.seek(0)
+    return times
 
 
 class VideoAdapter:

@@ -5,6 +5,10 @@ change documented APIs with the notice and deprecation process in `docs/compatib
 
 ## Unreleased
 
+- Video reading is faster with the same results: `PyAVMediaProvider` now builds the frame index from
+  packet headers instead of decoding every frame, and jumps to the nearest keyframe when the wanted
+  frames are far apart. New optional `PyAVMediaProvider(decode_threads="FRAME")` turns on PyAV frame
+  threading (default `None`, unchanged).
 - Advanced the development version to `0.3.1.dev0` after the 0.3.0 release (no behavior change).
 
 ## 0.3.0
