@@ -104,3 +104,23 @@ def test_decode_batch_without_keyframe_info_still_works(tmp_path, monkeypatch):
     got = provider.decode_batch([refs[3], refs[30]])
     assert np.array_equal(got[0], expected[refs[3].pts])
     assert np.array_equal(got[1], expected[refs[30].pts])
+
+
+@pytest.mark.parametrize("mode", ["FRAME", "SLICE", "AUTO"])
+def test_decode_threads_do_not_change_pixels(tmp_path, mode):
+    path = tmp_path / "clip.mp4"
+    _write(path, codec="libx264", gop=10, frames=60, bframes=2)
+    plain = PyAVMediaProvider()
+    threaded = PyAVMediaProvider(decode_threads=mode)
+    refs = list(plain.iter_refs(str(path)))
+    pick = [refs[i] for i in (0, 7, 33, 59)]
+    assert np.array_equal(plain.decode_batch(pick), threaded.decode_batch(pick))
+
+
+def test_decode_threads_validation_and_pickling():
+    import pickle
+    with pytest.raises(ValueError):
+        PyAVMediaProvider(decode_threads="many")
+    clone = pickle.loads(pickle.dumps(PyAVMediaProvider(decode_threads="FRAME")))
+    assert clone.decode_threads == "FRAME"
+    assert pickle.loads(pickle.dumps(PyAVMediaProvider())).decode_threads is None
