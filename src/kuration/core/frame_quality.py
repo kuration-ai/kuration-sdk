@@ -18,6 +18,10 @@ camera model, so it applies to any footage a pipeline can read:
     Share of consecutive frame pairs whose mean absolute luma difference is at most
     ``frozen_threshold`` (a frozen, stalled or duplicated stream). A one-frame window has no
     pairs and reports ``0.0``.
+``frame_blockiness_mean``
+    Compression-artifact measure: the mean luma step across 8-pixel block borders divided by the
+    mean step inside blocks, over both directions. About ``1.0`` means no visible block grid;
+    heavily compressed video reads higher (capped at 20). Flat or too-small frames report ``1.0``.
 
 Sharpness depends on resolution, so compare it between footage of the same size. The defaults
 are starting points, not calibrated limits; look at the distribution on your own data first.
@@ -39,6 +43,7 @@ OUTPUT_KEYS = (
     "frame_clipped_high_fraction",
     "frame_clipped_low_fraction",
     "frame_frozen_fraction",
+    "frame_blockiness_mean",
 )
 
 PARAMETERS: dict[str, Any] = {
@@ -71,6 +76,24 @@ def _luma(frame: np.ndarray, weights: np.ndarray) -> np.ndarray:
     return frame.astype(np.float32, copy=False) @ weights
 
 
+def _blockiness(luma: np.ndarray, block: int = 8) -> float:
+    """Mean luma step on block borders over the mean step inside blocks (1.0 = no block grid)."""
+    ratios = []
+    for axis in (0, 1):
+        if luma.shape[axis] < 2 * block + 1:
+            continue
+        step = np.abs(np.diff(luma, axis=axis))
+        index = np.arange(step.shape[axis])
+        border = (index % block) == block - 1
+        along = np.moveaxis(step, axis, 0)
+        inside, edge = float(along[~border].mean()), float(along[border].mean())
+        if inside <= 1e-6 and edge <= 1e-6:
+            ratios.append(1.0)          # flat: no steps anywhere, so no visible grid
+        else:                           # a perfectly blocky image has no steps inside blocks
+            ratios.append(min(edge / max(inside, 0.05), 20.0))
+    return float(np.mean(ratios)) if ratios else 1.0
+
+
 def _laplacian_variance(luma: np.ndarray) -> float:
     if luma.shape[0] < 3 or luma.shape[1] < 3:
         return 0.0
@@ -95,7 +118,7 @@ class FrameQuality:
             raise ValueError("frame-quality low_clip must be below high_clip")
 
     def _window(self, frames: np.ndarray, weights: np.ndarray) -> list[float]:
-        sharpness, brightness, contrast = [], [], []
+        sharpness, brightness, contrast, blocky = [], [], [], []
         high = low = 0.0
         dark = frozen = pairs = 0
         previous = None
@@ -105,6 +128,7 @@ class FrameQuality:
             sharpness.append(_laplacian_variance(luma))
             brightness.append(mean)
             contrast.append(float(luma.std()))
+            blocky.append(_blockiness(luma))
             dark += mean < self.dark_threshold
             high += float((luma >= self.high_clip).mean())
             low += float((luma <= self.low_clip).mean())
@@ -117,7 +141,7 @@ class FrameQuality:
             raise ValueError("frame-quality got a window with no frames")
         return [float(np.mean(sharpness)), float(np.min(sharpness)), float(np.mean(brightness)),
                 float(np.mean(contrast)), dark / count, high / count, low / count,
-                frozen / pairs if pairs else 0.0]
+                frozen / pairs if pairs else 0.0, float(np.mean(blocky))]
 
     def transform_batch(self, batch, ctx):
         typed = hasattr(ctx, "input_token")

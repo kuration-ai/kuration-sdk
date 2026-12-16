@@ -36,6 +36,7 @@ Every measure is one number per window. Brightness and contrast use a 0 to 255 s
 | `frame_clipped_high_fraction` | Share of pixels at or above `high_clip` | High: blown-out highlights |
 | `frame_clipped_low_fraction` | Share of pixels at or below `low_clip` | High: crushed shadows |
 | `frame_frozen_fraction` | Share of consecutive frame pairs that differ by at most `frozen_threshold` | High: frozen, stalled or duplicated frames |
+| `frame_blockiness_mean` | Mean luma step across 8-pixel block borders divided by the mean step inside blocks (capped at 20) | About 1.0: no block grid. High: compression artifacts, or upscaled low-resolution video |
 
 A one-frame window has no consecutive pairs, so its `frame_frozen_fraction` is `0.0`.
 
@@ -65,6 +66,29 @@ The defaults are starting points, not calibrated limits. `low_clip` must be belo
   at a time, so the extra memory they use does not grow with the window length.
 - **Colour space.** The luma weights follow the media column's declared colour space (`RGB` or
   `BGR`). Frames must have three channels.
+
+## One report for one file
+
+`video_quality_report` gives the same measures for a single file, with no pipeline, and says
+where the picture is poor:
+
+```python
+from kuration import video_quality_report
+
+report = video_quality_report("clip.mp4")
+report["resolution"]            # width, height, rotation, below_min_short_side
+report["frame_rate"]            # nominal and measured fps, gaps, repeated timestamps
+report["measures"]              # the measures above, averaged over the sampled windows
+report["issue_segments"]        # {"blur": [{"start": 12.0, "end": 14.0}], "underexposed": [], ...}
+```
+
+It decodes at most `max_windows` windows of `window` frames spread over the file, and
+`report["sampled"]["coverage"]` says what share of the frames that was. A window is flagged when
+it crosses a limit (`blur_below`, `underexposed_below`, `overexposed_above`, `artifacts_above`,
+`frozen_above`), and neighbouring flagged windows are merged into one interval, in seconds from
+the start. Windows that cannot be decoded are listed under `errors` and skipped. The limits are
+uncalibrated starting points, and the blur limit depends on resolution, so look at `measures`
+for your own footage first. Intervals only cover the sampled windows.
 
 ## Check it yourself
 
