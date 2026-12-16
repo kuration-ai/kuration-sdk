@@ -246,6 +246,33 @@ def test_compare_rejects_generation_switch_after_one_side_is_inspected(
         compare_datasets(str(left), str(right))
 
 
+def test_curated_adapter_accepts_a_path_like_the_str_form(tmp_path):
+    _committed_dataset(tmp_path)
+    from_str = CuratedDatasetAdapter(str(tmp_path))
+    from_path = CuratedDatasetAdapter(tmp_path)
+
+    assert from_path.sources(), "the committed dataset must expose at least one shard"
+    assert from_path.sources() == from_str.sources()
+    assert from_path.dataset_of == from_str.dataset_of
+    assert all(isinstance(d, str) for d in from_path.dataset_of.values())
+
+
+def test_curated_adapter_accepts_a_list_of_paths(tmp_path):
+    first, second = tmp_path / "first", tmp_path / "second"
+    _committed_dataset(first)
+    _committed_dataset(second, values=(2.0,))
+
+    adapter = CuratedDatasetAdapter([first, second])
+
+    assert len(adapter.sources()) == 2
+    assert set(adapter.dataset_of.values()) == {str(first), str(second)}
+
+
+def test_curated_adapter_still_rejects_an_empty_list():
+    with pytest.raises(ValueError, match="at least one dataset dir"):
+        CuratedDatasetAdapter([])
+
+
 def test_curated_adapter_rejects_generation_switch_before_shard_reuse(tmp_path):
     _committed_dataset(tmp_path)
     adapter = CuratedDatasetAdapter(str(tmp_path))

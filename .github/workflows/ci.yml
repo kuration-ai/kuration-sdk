@@ -34,7 +34,7 @@ jobs:
           cache: pip
       - name: Install notebook and browser test runtimes
         run: >-
-          python -m pip install '.[stats]' 'pytest>=8'
+          python -m pip install '.[stats,action-state,methods]' 'pytest>=8'
           'nbclient>=0.10' 'ipykernel>=6.29' 'playwright>=1.48,<2'
       - name: Install Chromium
         run: python -m playwright install --with-deps chromium
@@ -43,6 +43,11 @@ jobs:
           python scripts/execute_notebook.py
           examples/notebooks/gameplay_stats.ipynb
           "$RUNNER_TEMP"/gameplay_stats.executed.ipynb
+      - name: Execute the Colab quickstart notebook
+        run: >-
+          python scripts/execute_notebook.py
+          examples/notebooks/quickstart_colab.ipynb
+          "$RUNNER_TEMP"/quickstart_colab.executed.ipynb
       - name: Exercise notebook-facing HTML in Chromium
         env:
           KURATION_BROWSER_TESTS: "1"

@@ -8,6 +8,10 @@ the SDK's NumPy core.
 Expected time: under ten minutes including installation, and normally under one minute once the
 package is installed.
 
+Prefer a notebook? The [two-minute Colab tour](https://colab.research.google.com/github/kuration-ai/kuration-sdk/blob/main/examples/notebooks/quickstart_colab.ipynb) runs in the browser
+with nothing to install locally: it flags a gameplay clip whose controls don't move the camera,
+rebalances a skewed corpus, and writes shards with an HTML report.
+
 ## 1. Install
 
 Install the NumPy-only core in a Python 3.11 or newer environment:
@@ -15,6 +19,10 @@ Install the NumPy-only core in a Python 3.11 or newer environment:
 ```bash
 pip install kuration-sdk
 ```
+
+If pip reports `No matching distribution found for kuration-sdk`, the active Python is older
+than 3.11 (`python3 --version` shows it; the `python3` in Apple's Command Line Tools is 3.9).
+Create the environment with a newer interpreter, for example `python3.12 -m venv .venv`.
 
 The quick start needs no optional extras.
 
@@ -44,10 +52,19 @@ output: 12 shards in quickstart-out
 artifact: 12 shards; splits=['test', 'train']; metadata valid
 first shard: split=test, modalities=['_present', 'fault', 'signal', 'temperature'], signal_shape=(12,)
 reproducible config: quickstart-out/config.json
+report: quickstart-out/report.html (open it in a browser)
 ```
 
 The exact first-shard split is deterministic for this example. The paths will reflect the value
 passed to `--out`.
+
+Open `quickstart-out/report.html` in a browser: it shows that 12 of 42 candidate windows were
+selected and how each measured metric (mean, spread, median, 95th percentile) moved from the
+candidate pool to the selection. It is a self-contained file written by `stats(...).save(...)`,
+so you can attach it to a pull request or a data review.
+
+Output is never overwritten silently. Running the command again into the same directory stops
+with a message; add `--force` to replace the earlier dataset, or pass a new `--out`.
 
 ## 3. What the pipeline did
 

@@ -1,0 +1,63 @@
+cff-version: 1.2.0
+message: >-
+  If you use kuration-sdk in your research, please cite the Kuration SDK paper below
+  (preferred-citation). Cite LeCuration as well if you use its scout model.
+type: software
+title: kuration-sdk
+abstract: >-
+  Dataset-agnostic curation SDK for Physical AI: raw gameplay, robot and video sources to a
+  curated subset to training-ready shards, with a config that rebuilds the same run.
+authors:
+  - family-names: Desai
+    given-names: Nirmit
+  - family-names: Song
+    given-names: Eric
+license: Apache-2.0
+repository-code: "https://github.com/kuration-ai/kuration-sdk"
+url: "https://kuration-ai.github.io/kuration-sdk/"
+keywords:
+  - data curation
+  - world models
+  - physical AI
+  - robotics
+  - video
+preferred-citation:
+  type: article
+  title: "Kuration SDK: Addressing the Virtual2Real Gap via Data Curation"
+  authors:
+    - family-names: Desai
+      given-names: Nirmit
+    - family-names: Song
+      given-names: Eric
+    - family-names: Sengupta
+      given-names: Mayank
+    - family-names: Bedmutha
+      given-names: Tejal
+    - family-names: Reddy
+      given-names: Siri
+    - family-names: Dharmavaram
+      given-names: Sahiti
+    - family-names: Sawarkar
+      given-names: Kunal
+  journal: arXiv preprint
+  year: 2026
+  month: 10
+  doi: 10.48550/arXiv.2610.09305
+  url: "https://arxiv.org/abs/2610.09305"
+references:
+  - type: article
+    title: "LeCuration: A Tiny World Model as a Data Curation Multi-Tool"
+    authors:
+      - family-names: Sengupta
+        given-names: Mayank
+      - family-names: Desai
+        given-names: Nirmit
+      - family-names: Song
+        given-names: Eric
+      - family-names: Sawarkar
+        given-names: Kunal
+    journal: arXiv preprint
+    year: 2026
+    month: 10
+    doi: 10.48550/arXiv.2610.09285
+    url: "https://arxiv.org/abs/2610.09285"

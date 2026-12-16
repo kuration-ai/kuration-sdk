@@ -62,3 +62,14 @@ python examples/06_gameplay_operator_methods.py
 ```
 
 Every example used as a primary documentation path is exercised by CI.
+
+To try Kuration without installing anything, open the
+[Colab quickstart notebook](https://colab.research.google.com/github/kuration-ai/kuration-sdk/blob/main/examples/notebooks/quickstart_colab.ipynb).
+
+## Using a coding assistant
+
+[`llms.txt`](https://kuration-ai.github.io/kuration-sdk/llms.txt) lists every page of this
+documentation with a one-line summary and a link to its Markdown source, in the
+[llms.txt](https://llmstxt.org) format. Point Claude Code, Cursor or another assistant at it so
+the code it writes uses the current API. It is generated from the navigation by
+`scripts/make_llms_txt.py`; a test fails if it falls out of date.

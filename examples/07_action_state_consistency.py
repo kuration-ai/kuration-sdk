@@ -113,6 +113,7 @@ spec = OutputSpec.from_dict({
     },
 })
 live_pipeline.sample("top-k", weights={"a0_mean": 1.0}, n=10).output(out_dir, spec=spec)
+print(f"curated dataset: {out_dir}")
 
 adapter = CuratedDatasetAdapter(out_dir)
 pipeline = input(adapter=adapter, schema=adapter.schema, sources=adapter.sources())

@@ -1,0 +1,71 @@
+# Kuration SDK
+
+> Kuration is a Python SDK (Python 3.11+, `pip install kuration-sdk`) that curates large Physical AI datasets (gameplay video, robot and sensor time series) into training-ready shards for world models. A chained `kuration.input(...)` pipeline windows the sources, measures per-window features, filters and samples them, and writes shards plus a `config.json` that rebuilds the same run. `kuration.gameplay` adds video operators: action-state consistency (optical flow per key press), collision detection and SLAM trajectory curation.
+
+- The pipeline API (`from kuration import input`) is the default; prefer it in examples.
+- The NumPy core has no required heavy dependencies; optional features need extras such as `kuration-sdk[parquet]`, `[methods]`, `[video]`, `[gameplay]`, `[torch]`, `[s3]`. `pipeline.explain()` names the extras a planned run needs.
+- Runs are deterministic for a given seed and package versions.
+
+## Home
+
+- [Home](https://raw.githubusercontent.com/kuration-ai/kuration-sdk/main/docs/index.md): Kuration turns sequential source data into selected, inspectable, training-ready dataset artifacts.
+
+## Start
+
+- [Core concepts](https://raw.githubusercontent.com/kuration-ai/kuration-sdk/main/docs/overview.md): Kuration is a dataset curation system for sequential data.
+- [Quickstart](https://raw.githubusercontent.com/kuration-ai/kuration-sdk/main/docs/quickstart.md): In this first run, kuration will examine six small sensor sessions, score 42 candidate windows, select 12 windows that cover different activity and fault patterns, write training-ready NumPy shards, and read one shard...
+- [Pipeline](https://raw.githubusercontent.com/kuration-ai/kuration-sdk/main/docs/pipeline.md): The primary way to drive the SDK for the common case: no explicit `SchemaSpec`, no explicit adapter, no raw strategy dict.
+- [Cookbook](https://raw.githubusercontent.com/kuration-ai/kuration-sdk/main/docs/usage.md): Task-oriented recipes spanning what the SDK can do.
+
+## Build datasets
+
+- [Schemas](https://raw.githubusercontent.com/kuration-ai/kuration-sdk/main/docs/schema.md): `SchemaSpec`: the fields, kinds and media columns a dataset declares, which the metric DSL validates against.
+- [Adapters and inputs](https://raw.githubusercontent.com/kuration-ai/kuration-sdk/main/docs/adapters.md): An `InputAdapter` is the ordinary-record format seam; `MediaProvider` is the auxiliary-media format seam.
+- [Metrics DSL](https://raw.githubusercontent.com/kuration-ai/kuration-sdk/main/docs/dsl.md): The metric DSL: a closed JSON grammar (source, map, filter, reduce, scope) compiled against the schema into per-window metrics.
+- [Selection strategies](https://raw.githubusercontent.com/kuration-ai/kuration-sdk/main/docs/strategies.md): What a pipeline compiles to: the strategy JSON stored in `config.json` (metrics, bin axes, selection method) and replayed from disk.
+- [Outputs and integrity](https://raw.githubusercontent.com/kuration-ai/kuration-sdk/main/docs/output.md): Output layer: `OutputSpec`, encoders, shard containers (npz, parquet, hdf5, json), manifests, checksums and verification.
+
+## Extend
+
+- [Operators](https://raw.githubusercontent.com/kuration-ai/kuration-sdk/main/docs/operators.md): An operator is a named, validated recipe that expands into ordinary pipeline operations.
+- [Operator inventory](https://raw.githubusercontent.com/kuration-ai/kuration-sdk/main/docs/operator-inventory.md): A point-in-time listing of every component registered in `src/kuration/`.
+- [Customization and discovery](https://raw.githubusercontent.com/kuration-ai/kuration-sdk/main/docs/customization.md): Kuration resolves adapters, metrics, scorers, batch transforms, encoders, selection methods, pre-pass filters, containers, output presets, compositional operators, and stateful analyzers through the same descriptor mo...
+- [Selection recipes](https://raw.githubusercontent.com/kuration-ai/kuration-sdk/main/docs/selection.md): `kuration.selection` ships three general-purpose dataset-curation recipes — no gameplay or video assumptions — plus a small config-driven runner for chaining them (or your own) from a dict, YAML, or JSON config instea...
+- [Pixel shift](https://raw.githubusercontent.com/kuration-ai/kuration-sdk/main/docs/pixel-shift.md): A kuration-sdk operator + batch transform that measures pixel shift for every isolated key/mouse press found in a dataset recorded in the DIAMOND/TeaPearce 51-dim action-vector convention (11 keys + 2 clicks + 23-bin...
+- [Action-state consistency](https://raw.githubusercontent.com/kuration-ai/kuration-sdk/main/docs/action-state-consistency.md): A generic clip-level anomaly-detection core, plus one concrete anomaly type built on top of it: **action_state**, which checks Kuration's pixel-shift operator's per-instance pixel shift measurements against baselines...
+- [Collision detection](https://raw.githubusercontent.com/kuration-ai/kuration-sdk/main/docs/collision.md): Detects and classifies CS2 wall collisions -- `head_on`, `angled`, `W_slide`, `WA_slide`, `slide_end`, `slide_constrained` -- from per-tick position/view-angle telemetry, raycast against the match's map geometry.
+- [SLAM trajectory curation](https://raw.githubusercontent.com/kuration-ai/kuration-sdk/main/docs/slam.md): `kuration.gameplay.slam` turns one or more gameplay videos into a portable 3D reconstruction: camera trajectories, camera poses, and an optional scene point cloud.
+- [Domain modules](https://raw.githubusercontent.com/kuration-ai/kuration-sdk/main/docs/domains.md): How the dataset-agnostic core is separated from the shipped domain modules (`kuration.gameplay`, `kuration.selection`).
+- [Architecture](https://raw.githubusercontent.com/kuration-ai/kuration-sdk/main/docs/architecture.md): A design deep-dive: the layers, the contracts between them, and the decisions that make the SDK dataset-agnostic.
+
+## Operate
+
+- [Jobs and CLI](https://raw.githubusercontent.com/kuration-ai/kuration-sdk/main/docs/jobs.md): The `kur-*` CLIs run a whole pipeline from **one JSON document** (or the equivalent YAML, see YAML jobs).
+- [Compatibility](https://raw.githubusercontent.com/kuration-ai/kuration-sdk/main/docs/compatibility.md): The package is currently a `0.x` beta.
+- [Release notes](https://raw.githubusercontent.com/kuration-ai/kuration-sdk/main/docs/releases.md): These notes highlight user-visible changes in each release.
+- [Community and support](https://raw.githubusercontent.com/kuration-ai/kuration-sdk/main/docs/community.md): Kuration is developed in the open.
+- [Releasing](https://raw.githubusercontent.com/kuration-ai/kuration-sdk/main/docs/releasing.md): The CI workflow tests Python 3.11 through 3.14, declared minimum dependencies, core-only installs, macOS and Windows smoke paths, and each optional integration at both current and minimum versions.
+
+## Reference
+
+- [Python API](https://raw.githubusercontent.com/kuration-ai/kuration-sdk/main/docs/api.md): Every name importable from `kuration` (plus the public `kuration.core`, `kuration.core.torch`, `kuration.gameplay`, and `kuration.selection` domains), grouped by layer, with its real signature.
+- [Documentation contract](https://raw.githubusercontent.com/kuration-ai/kuration-sdk/main/docs/documentation-contract.md): This document defines who the kuration SDK documentation serves, how readers enter and move through it, and what counts as the supported public interface.
+
+## Project
+
+- [Changelog](https://raw.githubusercontent.com/kuration-ai/kuration-sdk/main/CHANGELOG.md): This project follows semantic versioning after `1.0`.
+- [Roadmap](https://raw.githubusercontent.com/kuration-ai/kuration-sdk/main/ROADMAP.md): This roadmap communicates direction, sequencing, and release gates.
+- [Contributing](https://raw.githubusercontent.com/kuration-ai/kuration-sdk/main/CONTRIBUTING.md): Thanks for helping improve kuration-sdk.
+- [Governance](https://raw.githubusercontent.com/kuration-ai/kuration-sdk/main/GOVERNANCE.md): Repository maintainers merge changes, manage releases, and steward the documented compatibility boundary.
+- [Security policy](https://raw.githubusercontent.com/kuration-ai/kuration-sdk/main/SECURITY.md): Before the first public release, security fixes land on the current development branch; no published package version is supported yet.
+- [Support](https://raw.githubusercontent.com/kuration-ai/kuration-sdk/main/SUPPORT.md): Use a GitHub issue for confirmed bugs, installation failures, documentation gaps, and focused feature requests.
+
+## Examples
+
+- [Examples catalogue](https://raw.githubusercontent.com/kuration-ai/kuration-sdk/main/examples/README.md): runnable scripts and notebooks, synthetic and public-data.
+- [Quick start script](https://raw.githubusercontent.com/kuration-ai/kuration-sdk/main/examples/quickstart.py): the tested first run.
+
+## Optional
+
+- [README](https://raw.githubusercontent.com/kuration-ai/kuration-sdk/main/README.md): project landing page.
+- [Design thesis](https://raw.githubusercontent.com/kuration-ai/kuration-sdk/main/DESIGN.md): progressive disclosure and the extension ladder.

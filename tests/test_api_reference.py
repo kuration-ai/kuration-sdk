@@ -222,3 +222,21 @@ def test_runtime_dependency_hints_use_the_published_package_name():
         if "pip install -e '.[" in path.read_text():
             offenders.append(str(path.relative_to(ROOT)))
     assert not offenders, f"runtime install hints are contributor-only editable commands: {offenders}"
+
+
+def test_operator_inventory_dataset_dir_matches_the_curated_adapter_annotation():
+    """The inventory row for `curated` must list the types `dataset_dir` really accepts."""
+    import typing
+
+    from kuration import CuratedDatasetAdapter
+
+    hint = typing.get_type_hints(CuratedDatasetAdapter.__init__)["dataset_dir"]
+    accepted = {(typing.get_origin(arg) or arg).__name__ for arg in typing.get_args(hint)}
+    row = next(line for line in (ROOT / "docs" / "operator-inventory.md").read_text().splitlines()
+               if line.startswith("| `curated` |"))
+    documented = re.search(r"`dataset_dir: ([^`]+)`", row)
+    assert documented, "docs/operator-inventory.md: the `curated` row must document dataset_dir"
+    names = {part.strip().rsplit(".", 1)[-1] for part in documented.group(1).split("\\|")}
+    assert names == accepted, (
+        f"operator inventory lists dataset_dir as {sorted(names)}, but the adapter accepts "
+        f"{sorted(accepted)}")
