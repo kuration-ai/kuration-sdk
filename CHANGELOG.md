@@ -14,9 +14,9 @@ change documented APIs with the notice and deprecation process in `docs/compatib
   never reached. The provider now notices this and seeks again from further back. On the Open P2P
   toy recording this affected frames 1245 to 1335. Files that seek correctly are unchanged and
   still seek once.
-- Video from phones is now returned upright. `PyAVMediaProvider` reads the rotation tag a file carries
-  and rotates frames to match, so a clip recorded in portrait comes back as portrait (before, it came
-  back sideways). `VideoMetadata` has a new `rotation` field and `probe` reports the upright width and
+- Videos stored in a different orientation (for example portrait clips stored as landscape with a
+  rotation tag) are now returned upright. `PyAVMediaProvider` reads the rotation tag a file carries
+  and rotates frames to match (before, such clips came back sideways). `VideoMetadata` has a new `rotation` field and `probe` reports the upright width and
   height. Files without a tag are unchanged. Mixing portrait and landscape clips in one `VideoAdapter`
   now fails with a frame-shape error instead of silently mixing sideways and upright frames. Pass
   `PyAVMediaProvider(apply_rotation=False)` to keep the stored orientation.

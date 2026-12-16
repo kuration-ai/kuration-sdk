@@ -1,4 +1,4 @@
-"""Phone video carries a rotation tag; the provider must return frames upright and say so."""
+"""A video can carry a rotation tag; the provider must return frames upright and say so."""
 from __future__ import annotations
 
 import pickle
@@ -48,7 +48,7 @@ def _corner(image, vertical, horizontal):
 
 
 # Where the white (originally top-left) and red (originally bottom-right) squares must end up
-# after rotating counter-clockwise by the tag, which is how ffmpeg and phones define it.
+# after rotating counter-clockwise by the tag, which is how ffmpeg defines it.
 EXPECTED = {
     0: (("top", "left"), ("bottom", "right")),
     90: (("bottom", "left"), ("top", "right")),

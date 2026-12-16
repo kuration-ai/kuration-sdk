@@ -75,7 +75,8 @@ def _av():
 def _display_rotation(frame) -> int:
     """Display rotation of a decoded frame in degrees (0, 90, 180 or 270), 0 if none or unknown.
 
-    Phones record video sideways and add a rotation tag. The value follows ffmpeg's convention:
+    Some files store frames in a different orientation (for example portrait video stored as
+    landscape) and add a rotation tag. The value follows ffmpeg's convention:
     counter-clockwise degrees to apply for display. Only right-angle rotations are applied.
     """
     value = getattr(frame, "rotation", None)   # PyAV exposes it directly in recent releases

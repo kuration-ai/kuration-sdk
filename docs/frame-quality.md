@@ -1,7 +1,7 @@
 # Frame quality
 
 `aintropy/frame-quality` measures how good the images in each window are. It works on any
-video the SDK can read, whether it comes from a game, a robot or a phone, and needs only NumPy.
+video the SDK can read, whether it comes from a game, a robot or a handheld camera, and needs only NumPy.
 It does not know what is in the picture; it checks the image itself: is it sharp, is it lit,
 is it black, is it stuck.
 
