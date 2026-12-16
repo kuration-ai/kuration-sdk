@@ -178,7 +178,7 @@ schema is derived from the dataset's `config.json`, or pass your own).
 ```python
 from kuration import CuratedDatasetAdapter, assign_splits
 
-adapter = CuratedDatasetAdapter(["datasetA/", "datasetB/"])   # one or many dataset dirs
+adapter = CuratedDatasetAdapter(["datasetA/", "datasetB/"])   # one or many dataset dirs (str or Path)
 sources = adapter.sources()                                    # every shard, across datasets
 
 # random 25/75 split across the two datasets, stratified by which dataset each shard came from
@@ -186,6 +186,9 @@ split = assign_splits({s: adapter.dataset_of[s] for s in sources}, test_frac=0.2
 
 # or: find clips matching DSL criteria within them (see strategies.md `filter` method)
 ```
+
+`dataset_dir` is a `str`, a `pathlib.Path`, or a list of either: `CuratedDatasetAdapter(Path("out/curated"))`
+works the same as the string form.
 
 Higher-rank tensor modalities (e.g. images) aren't DSL-addressable and are skipped from the
 derived schema; pass an explicit `schema=` to override. All four containers

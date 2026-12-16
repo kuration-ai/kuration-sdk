@@ -43,6 +43,25 @@ def test_install_cell_installs_only_in_colab_and_names_every_extra_it_needs():
     assert extras == {"action-state,methods,stats"}, extras
 
 
+def test_install_cell_pins_a_released_minimum_version():
+    """Colab installs from PyPI while CI runs the source tree, so name the oldest release it needs.
+
+    Without a floor, an API added on `main` could break the notebook in Colab while CI stays
+    green. The floor must already be released, so it cannot be newer than this checkout.
+    """
+    install = _cells("code")[0]
+    pins = re.findall(r"kuration-sdk\[[^\]]+\]>=(\d+(?:\.\d+)*)", install)
+    assert pins and len(set(pins)) == 1, f"pin a minimum version in the install cell: {pins}"
+    pyproject = (ROOT / "pyproject.toml").read_text(encoding="utf-8")
+    current = re.search(r'^version = "(\d+(?:\.\d+)*)', pyproject, re.MULTILINE).group(1)
+
+    def as_tuple(version: str) -> tuple[int, ...]:
+        return tuple(int(part) for part in version.split("."))
+
+    assert as_tuple(pins[0]) <= as_tuple(current), (
+        f"the notebook pins kuration-sdk>={pins[0]}, newer than this checkout ({current})")
+
+
 def test_notebook_cells_run_and_show_what_the_text_says(tmp_path, monkeypatch):
     pytest.importorskip("cv2")        # action-state: optical flow
     pytest.importorskip("sklearn")    # methods: the "rare" sampler

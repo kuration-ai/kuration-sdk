@@ -29,7 +29,7 @@ def test_readme_contributor_install_matches_the_ci_test_environment():
     readme = _section((ROOT / "README.md").read_text(encoding="utf-8"), "Contributing")
     workflow = (ROOT / ".github/workflows/ci-core.yml").read_text(encoding="utf-8")
     readme_extras = _extras(readme, r'pip install -e "\.\[([^\]]+)\]"')
-    ci_extras = _extras(workflow, r"-e '\.\[([^\]]+)\]'\n\s+- name: Import minimum cloud backends")
+    ci_extras = _extras(workflow, r"constraints/minimum\.txt\n\s+-e '\.\[([^\]]+)\]'")
     assert readme_extras == ci_extras, (
         f"README contributor extras {sorted(readme_extras)} differ from the CI test "
         f"environment {sorted(ci_extras)} in .github/workflows/ci-core.yml"
