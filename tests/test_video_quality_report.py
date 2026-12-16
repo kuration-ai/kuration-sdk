@@ -178,7 +178,8 @@ def test_a_real_file_reports_resolution_rate_and_a_black_stretch(tmp_path):
 
 def test_summary_labels_and_clean_fraction():
     good = video_quality_report("clip", provider=Footage(sharp_frames(40)), window=10)
-    assert good["summary"] == {"resolution": "low", "frame_rate": "ok", "clean_fraction": 1.0}
+    assert {k: good["summary"][k] for k in ("resolution", "frame_rate", "clean_fraction")} == {
+        "resolution": "low", "frame_rate": "ok", "clean_fraction": 1.0}
     dark = sharp_frames(20) + [np.zeros((H, W, 3), np.uint8)] * 20
     assert video_quality_report("clip", provider=Footage(dark), window=10)["summary"][
         "clean_fraction"] == pytest.approx(0.5)
@@ -209,3 +210,19 @@ def test_default_limits_are_the_documented_ones():
     settings = report["settings"]
     assert settings["artifacts_above"] == 1.25
     assert settings["blur_below"] == 20.0
+
+
+def test_verdict_and_inference():
+    good = video_quality_report("clip", provider=Footage(sharp_frames(40)), min_short_side=10)
+    assert good["summary"]["verdict"] == "good"
+    assert "no problems found" in good["summary"]["inference"]
+    dark = sharp_frames(20) + [np.zeros((H, W, 3), np.uint8)] * 20
+    mixed = video_quality_report("clip", provider=Footage(dark), window=10, min_short_side=10)
+    assert mixed["summary"]["verdict"] == "usable"
+    assert "underexposed in 50% of sampled windows (from 2.0 s)" in mixed["summary"]["inference"]
+    mostly = [np.zeros((H, W, 3), np.uint8)] * 30 + sharp_frames(10)
+    poor = video_quality_report("clip", provider=Footage(mostly), window=10, min_short_side=10)
+    assert poor["summary"]["verdict"] == "poor"
+    assert "Not suitable as is" in poor["summary"]["inference"]
+    low = video_quality_report("clip", provider=Footage(sharp_frames(40)))
+    assert low["summary"]["verdict"] == "usable" and "below 480" in low["summary"]["inference"]

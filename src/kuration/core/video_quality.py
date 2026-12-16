@@ -8,9 +8,10 @@
 3. Where is it poor? Time intervals flagged for ``blur``, ``underexposed``, ``overexposed``,
    ``artifacts`` (block-grid compression) and ``frozen``, in seconds from the start.
 
-``summary`` condenses this to three labels: ``resolution`` (``low`` below ``min_short_side``,
-``high`` from 1080 up, else ``standard``), ``frame_rate`` (``gaps``, ``uneven``, ``ok`` or
-``unknown``) and ``clean_fraction`` (the share of sampled windows with no flag).
+``summary`` condenses this: ``resolution`` (``low`` below ``min_short_side``, ``high`` from 1080
+up, else ``standard``), ``frame_rate`` (``gaps``, ``uneven``, ``ok`` or ``unknown``),
+``clean_fraction`` (the share of sampled windows with no flag), and the final answer, ``verdict``
+(``good``, ``usable`` or ``poor``) with ``inference``, one sentence saying why and what to do.
 
 It reads frames through a :class:`MediaProvider` (PyAV by default), so it needs the ``[video]``
 extra. At most ``max_windows`` windows of ``window`` frames are decoded, so a long file costs a
@@ -92,6 +93,45 @@ def _merge(intervals: list[tuple[float, float]], tolerance: float) -> list[dict]
         else:
             merged.append([start, end])
     return [{"start": float(a), "end": float(b)} for a, b in merged]
+
+
+def _verdict(summary: dict[str, Any]) -> str:
+    """good: nearly every window clean; poor: half or more flagged; usable: in between."""
+    clean = summary["clean_fraction"]
+    if clean is None:
+        return "unknown"
+    if clean < 0.5:
+        return "poor"
+    if clean >= 0.9 and summary["frame_rate"] == "ok" and summary["resolution"] != "low":
+        return "good"
+    return "usable"
+
+
+def _inference(report: dict[str, Any], verdict: str) -> str:
+    """One plain sentence: what is wrong, where, and what to do about it."""
+    if verdict == "unknown":
+        return "No window could be measured, so no verdict."
+    parts = []
+    for name in ISSUES:
+        share = report["issue_fraction"][name]
+        if share > 0:
+            first = report["issue_segments"][name][0]
+            parts.append(f"{name} in {share:.0%} of sampled windows "
+                         f"(from {first['start']:.1f} s)")
+    rate = report["frame_rate"]
+    if report["summary"]["frame_rate"] == "gaps":
+        parts.append(f"{rate['gaps']} timestamp gap(s), longest {rate['longest_gap_sec']:.2f} s")
+    elif report["summary"]["frame_rate"] == "uneven":
+        parts.append("uneven frame timing")
+    if report["summary"]["resolution"] == "low":
+        res = report["resolution"]
+        parts.append(f"short side {res['short_side']} px is below {res['min_short_side']}")
+    advice = {"good": "Fine to use as is.",
+              "usable": "Usable after trimming or filtering the flagged stretches.",
+              "poor": "Not suitable as is: trim the flagged stretches or leave the file out."}[verdict]
+    seen = f"Looked at {report['sampled']['coverage']:.0%} of the file."
+    found = "; ".join(parts) if parts else "no problems found"
+    return f"{verdict.capitalize()}: {found}. {advice} {seen}"
 
 
 def video_quality_report(source: str, *, provider=None, window: int = 10, max_windows: int = 60,
@@ -207,6 +247,8 @@ def video_quality_report(source: str, *, provider=None, window: int = 10, max_wi
                        or (rate["interval_cv"] or 0) > UNEVEN_INTERVAL_CV else "ok"),
         "clean_fraction": clean / measured if measured else None,
     }
+    report["summary"]["verdict"] = _verdict(report["summary"])
+    report["summary"]["inference"] = _inference(report, report["summary"]["verdict"])
     report["errors"] = errors
     report["settings"] = {"window": window, "max_windows": max_windows,
                           "gap_factor": gap_factor, **limits}
