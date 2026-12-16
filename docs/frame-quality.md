@@ -80,13 +80,14 @@ report["resolution"]            # width, height, rotation, below_min_short_side
 report["frame_rate"]            # nominal and measured fps, gaps, repeated timestamps
 report["measures"]              # the measures above, averaged over the sampled windows
 report["issue_segments"]        # {"blur": [{"start": 12.0, "end": 14.0}], "underexposed": [], ...}
+report["summary"]               # {"resolution": "standard", "frame_rate": "ok", "clean_fraction": 0.93}
 ```
 
 It decodes at most `max_windows` windows of `window` frames spread over the file, and
 `report["sampled"]["coverage"]` says what share of the frames that was. A window is flagged when
 it crosses a limit (`blur_below`, `underexposed_below`, `overexposed_above`, `artifacts_above`,
 `frozen_above`), and neighbouring flagged windows are merged into one interval, in seconds from
-the start. Windows that cannot be decoded are listed under `errors` and skipped. The limits are
+the start. `summary` condenses the report to a resolution label (`low`, `standard` or `high`), a frame-rate label (`ok`, `uneven`, `gaps` or `unknown`) and the share of sampled windows with no flag. Windows that cannot be decoded are listed under `errors` and skipped. The limits are
 uncalibrated starting points, and the blur limit depends on resolution, so look at `measures`
 for your own footage first. Intervals only cover the sampled windows.
 

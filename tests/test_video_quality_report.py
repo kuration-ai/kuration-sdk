@@ -174,3 +174,30 @@ def test_a_real_file_reports_resolution_rate_and_a_black_stretch(tmp_path):
     assert report["frame_rate"]["measured_fps"] == pytest.approx(10.0, rel=0.05)
     (segment,) = report["issue_segments"]["underexposed"]
     assert segment["start"] == pytest.approx(3.0, abs=0.35)
+
+
+def test_summary_labels_and_clean_fraction():
+    good = video_quality_report("clip", provider=Footage(sharp_frames(40)), window=10)
+    assert good["summary"] == {"resolution": "low", "frame_rate": "ok", "clean_fraction": 1.0}
+    dark = sharp_frames(20) + [np.zeros((H, W, 3), np.uint8)] * 20
+    assert video_quality_report("clip", provider=Footage(dark), window=10)["summary"][
+        "clean_fraction"] == pytest.approx(0.5)
+    times = [i / FPS for i in range(20)] + [3.0 + i / FPS for i in range(20)]
+    gappy = video_quality_report("clip", provider=Footage(sharp_frames(40), timestamps=times))
+    assert gappy["summary"]["frame_rate"] == "gaps"
+    jittered = [i / FPS + (0.02 if i % 2 else 0.0) for i in range(20)]     # steps 0.12 / 0.08
+    uneven = video_quality_report("clip", provider=Footage(sharp_frames(20), timestamps=jittered))
+    assert uneven["frame_rate"]["gaps"] == 0 and uneven["summary"]["frame_rate"] == "uneven"
+    assert video_quality_report("clip", provider=Footage(sharp_frames(1), timestamps=[0.0]))[
+        "summary"]["frame_rate"] == "unknown"
+
+
+def test_resolution_labels():
+    big = Footage(sharp_frames(10), width=1920, height=1080)
+    mid = Footage(sharp_frames(10), width=854, height=480)
+    assert video_quality_report("c", provider=big)["summary"]["resolution"] == "high"
+    assert video_quality_report("c", provider=mid)["summary"]["resolution"] == "standard"
+    assert video_quality_report("c", provider=mid, min_short_side=720)["summary"][
+        "resolution"] == "low"
+    assert video_quality_report("c", provider=Footage(sharp_frames(10), width=360, height=640))[
+        "summary"]["resolution"] == "low"

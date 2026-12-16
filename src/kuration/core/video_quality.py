@@ -8,6 +8,10 @@
 3. Where is it poor? Time intervals flagged for ``blur``, ``underexposed``, ``overexposed``,
    ``artifacts`` (block-grid compression) and ``frozen``, in seconds from the start.
 
+``summary`` condenses this to three labels: ``resolution`` (``low`` below ``min_short_side``,
+``high`` from 1080 up, else ``standard``), ``frame_rate`` (``gaps``, ``uneven``, ``ok`` or
+``unknown``) and ``clean_fraction`` (the share of sampled windows with no flag).
+
 It reads frames through a :class:`MediaProvider` (PyAV by default), so it needs the ``[video]``
 extra. At most ``max_windows`` windows of ``window`` frames are decoded, so a long file costs a
 bounded amount; ``sampled`` in the result says how much of the file that covered. The limits
@@ -25,6 +29,8 @@ from .frame_quality import OUTPUT_KEYS, FrameQuality
 from .media import PyAVMediaProvider
 
 ISSUES = ("blur", "underexposed", "overexposed", "artifacts", "frozen")
+HIGH_RESOLUTION_SHORT_SIDE = 1080     # short side from which a video is labelled "high"
+UNEVEN_INTERVAL_CV = 0.1              # spread of the time between frames above which it is "uneven"
 
 
 def _positive(name: str, value: Any, *, integer: bool = False) -> float:
@@ -147,6 +153,7 @@ def video_quality_report(source: str, *, provider=None, window: int = 10, max_wi
 
     flagged: dict[str, list[tuple[float, float]]] = {name: [] for name in ISSUES}
     counts = dict.fromkeys(ISSUES, 0)
+    clean = 0
     for row, span in zip(rows, spans, strict=True):
         tests = {
             "blur": row["frame_sharpness_mean"] < blur_below,
@@ -159,6 +166,7 @@ def video_quality_report(source: str, *, provider=None, window: int = 10, max_wi
             if hit:
                 flagged[name].append(span)
                 counts[name] += 1
+        clean += not any(tests.values())
 
     measured = len(rows)
     report["sampled"] = {"windows": measured, "window_frames": size,
@@ -170,6 +178,16 @@ def video_quality_report(source: str, *, provider=None, window: int = 10, max_wi
                                 for name in ISSUES}
     tolerance = max(typical, 1e-9) * 0.5
     report["issue_segments"] = {name: _merge(flagged[name], tolerance) for name in ISSUES}
+    rate = report["frame_rate"]
+    report["summary"] = {
+        "resolution": ("low" if short_side < min_short_side
+                       else "high" if short_side >= HIGH_RESOLUTION_SHORT_SIDE else "standard"),
+        "frame_rate": ("unknown" if rate["measured_fps"] is None
+                       else "gaps" if rate["gaps"]
+                       else "uneven" if rate["repeated_timestamps"]
+                       or (rate["interval_cv"] or 0) > UNEVEN_INTERVAL_CV else "ok"),
+        "clean_fraction": clean / measured if measured else None,
+    }
     report["errors"] = errors
     report["settings"] = {"window": window, "max_windows": max_windows,
                           "gap_factor": gap_factor, **limits}
