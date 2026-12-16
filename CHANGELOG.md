@@ -5,6 +5,10 @@ change documented APIs with the notice and deprecation process in `docs/compatib
 
 ## Unreleased
 
+- New `aintropy/frame-quality` operator (`.frame_quality()`): generic image-quality measures for
+  every window of video frames, using only NumPy: sharpness, brightness, contrast, blown-out and
+  crushed pixels, black frames and frozen frames. It adds numbers for `.filter(...)`, `.bin(...)`
+  and selection to use; it does not drop anything by itself. See `docs/frame-quality.md`.
 - Advanced the development version to `0.3.1.dev0` after the 0.3.0 release (no behavior change).
 
 ## 0.3.0
