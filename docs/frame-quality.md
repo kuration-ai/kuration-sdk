@@ -1,0 +1,67 @@
+# Frame quality
+
+`aintropy/frame-quality` measures how good the images in each window are. It works on any
+video the SDK can read, whether it comes from a game, a robot or a phone, and needs only NumPy.
+It does not know what is in the picture; it checks the image itself: is it sharp, is it lit,
+is it black, is it stuck.
+
+```python
+from kuration import input
+
+pipeline = (
+    input("clips/*.mp4")
+    .window(20, stride=20)
+    .frame_quality()                                   # adds the measures below to every window
+    .filter("frame_dark_fraction", "<", 0.2)           # drop windows that are mostly black
+    .filter("frame_frozen_fraction", "<", 0.5)         # drop windows where the picture is stuck
+    .curate("top-k", n=1000, weights={"frame_sharpness_mean": 1})   # keep the sharpest
+)
+```
+
+`.frame_quality()` only adds numbers. What counts as "too dark" or "too blurry" depends on your
+cameras, so use the numbers with `.filter(...)`, `.bin(...)` or a selection method, after looking
+at their distribution on your own footage.
+
+## The measures
+
+Every measure is one number per window. Brightness and contrast use a 0 to 255 scale.
+
+| Measure | What it is | Low or high means |
+|---|---|---|
+| `frame_sharpness_mean` | Variance of the Laplacian of the luma image, averaged over the window's frames | Low: blurry or flat |
+| `frame_sharpness_min` | The same, for the window's blurriest frame | Low: at least one blurry frame |
+| `frame_brightness_mean` | Mean luma | Low: dark, high: bright |
+| `frame_contrast_mean` | Standard deviation of the luma | Low: washed out or flat |
+| `frame_dark_fraction` | Share of frames whose mean luma is below `dark_threshold` | High: black or near-black frames |
+| `frame_clipped_high_fraction` | Share of pixels at or above `high_clip` | High: blown-out highlights |
+| `frame_clipped_low_fraction` | Share of pixels at or below `low_clip` | High: crushed shadows |
+| `frame_frozen_fraction` | Share of consecutive frame pairs that differ by at most `frozen_threshold` | High: frozen, stalled or duplicated frames |
+
+A one-frame window has no consecutive pairs, so its `frame_frozen_fraction` is `0.0`.
+
+## Parameters
+
+| Parameter | Default | Meaning |
+|---|---|---|
+| `dark_threshold` | `20` | Mean luma below this makes a frame "dark" |
+| `high_clip` | `250` | A pixel at or above this counts as blown out |
+| `low_clip` | `5` | A pixel at or below this counts as crushed |
+| `frozen_threshold` | `0.5` | Mean absolute luma change at or below this counts as "no change" |
+
+The defaults are starting points, not calibrated limits. `low_clip` must be below `high_clip`.
+
+## Things to know
+
+- **Compare sharpness between footage of the same size.** The Laplacian variance depends on
+  resolution, so a 1080p and a 192x192 version of the same video give different values.
+- **Compression matters.** Heavily compressed or noisy footage reads as sharper than it looks,
+  because noise adds edges. A frozen frame from a camera that adds noise may not read as frozen.
+- **Cost.** About 3 ms per 856x480 frame on a laptop CPU. The measures are computed one frame
+  at a time, so the extra memory they use does not grow with the window length.
+- **Colour space.** The luma weights follow the media column's declared colour space (`RGB` or
+  `BGR`). Frames must have three channels.
+
+## Check it yourself
+
+`kur-describe transform aintropy/frame-quality` prints the parameter contract, and
+`kur-list operators` includes it.

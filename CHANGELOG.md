@@ -5,6 +5,10 @@ change documented APIs with the notice and deprecation process in `docs/compatib
 
 ## Unreleased
 
+- New `aintropy/frame-quality` operator (`.frame_quality()`): generic image-quality measures for
+  every window of video frames, using only NumPy: sharpness, brightness, contrast, blown-out and
+  crushed pixels, black frames and frozen frames. It adds numbers for `.filter(...)`, `.bin(...)`
+  and selection to use; it does not drop anything by itself. See `docs/frame-quality.md`.
 - Fixed `PyAVMediaProvider.decode_batch` failing with "could not decode frame(s)" on some files.
   A backward seek can land on a keyframe after the first wanted frame, so the wanted frames were
   never reached. The provider now notices this and seeks again from further back. On the Open P2P

@@ -74,6 +74,7 @@ nav:
       - Operator inventory: operator-inventory.md
       - Customization and discovery: customization.md
       - Selection recipes: selection.md
+      - Frame quality: frame-quality.md
       - Pixel shift: pixel-shift.md
       - Action-state consistency: action-state-consistency.md
       - Collision detection: collision.md

@@ -58,6 +58,7 @@ from .methods import apply_filters, method_priorities, register_filter
 from .pipeline import Pipeline, input
 from . import builtin_operators  # noqa: F401 -- registers every built-in Method/Filter/Scorer
                                  # as a named Pipeline operator; see builtin_operators.py
+from . import frame_quality  # noqa: F401 -- registers aintropy/frame-quality (NumPy only)
 from .plugins import load_plugins, loaded_plugin_modules, plugin_failures, plugin_provenance
 from .plugin_validation import PluginCheckResult, check_plugins
 from .progress import (ProgressCallback, ProgressSpec, cli_progress, notebook_progress,

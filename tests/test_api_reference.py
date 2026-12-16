@@ -73,10 +73,11 @@ def test_api_reference_covers_every_public_pipeline_method():
     )
 
 
-def test_operator_guides_cover_every_bundled_gameplay_operator():
+def test_operator_guides_cover_every_bundled_aintropy_operator():
     import kuration.gameplay  # noqa: F401
 
     expected = {
+        "aintropy/frame-quality": "frame_quality",
         "aintropy/pixel-shift": "pixel_shift",
         "aintropy/action-state-consistency": "action_state_consistency",
         "aintropy/collision": "collision",

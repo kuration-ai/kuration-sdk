@@ -94,6 +94,7 @@ same core type; custom domains and plugins follow the same registered-operator m
 | operator | signature | compiles to |
 |---|---|---|
 | `.join_video` | `(videos, *, column="frame", on="timestamp", tolerance=None, mismatch="error", provider=None)` | a `JoinedMediaAdapter` with a resolved source→video mapping and lazy media column |
+| `.frame_quality` | `(*, dark_threshold=20, high_clip=250, low_clip=5, frozen_threshold=0.5)` | the built-in `aintropy/frame-quality` operator: image-quality measures per window ([guide](frame-quality.md)) |
 | `.pixel_shift` | `(*, controls=None, boundary="exclude")` | the built-in `aintropy/pixel-shift` operator |
 | `.action_state_consistency` | `(*, baselines=None, anomaly_type="action_state", controls=None, calibration=None, boundary="exclude", frames=None, actions=None, color_space=None, verify=None, metadata_key="action_state_consistency", replace=False)` | dataset-mode only (audits an already-written dataset's shards); runs the built-in analyzer once and returns a pipeline carrying its per-clip verdict under `metadata["gameplay"][metadata_key]`. For a live pipeline, use `.pixel_shift(...).score("aintropy/action-state-consistency", out=..., baselines=..., controls=...)` instead -- see [action-state-consistency.md](action-state-consistency.md) |
 | `.collision` | `(*, map_for_source, map_registry, dist_path, **thresholds)` | the built-in `aintropy/collision` operator (per-window CS2 wall-collision counts raycast against map geometry) |
