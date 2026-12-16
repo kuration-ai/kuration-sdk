@@ -249,17 +249,34 @@ class PyAVMediaProvider:
                            ((refs[indexes[0]], indexes) for indexes in wanted.values())
                            if ref.pts is not None})
             use_pts = len(wanted_pts) == len(wanted)
-            if use_pts:
-                container.seek(min(wanted_pts), stream=stream, backward=True, any_frame=False)
-            for i, frame in enumerate(container.decode(stream)):
-                positions = wanted_pts.get(int(frame.pts)) if use_pts and frame.pts is not None \
-                    else wanted.get(i)
-                if positions:
-                    value = frame.to_ndarray(format="rgb24")
-                    for pos in positions:
-                        out[pos] = value
-                if all(x is not None for x in out):
+            first_wanted = min(wanted_pts) if use_pts else 0
+            # A backward seek is meant to land on the keyframe at or before the target, but some
+            # files land on a later one and then the wanted frames are never seen. When the
+            # first decoded frame is already past the first wanted one, seek again from
+            # further back (1 s, 2 s, 4 s, ...) until it is not; a seek to 0 is the last try.
+            step = max(int(1 / stream.time_base), 1) if stream.time_base else 1000
+            back = 0
+            while True:
+                target = max(first_wanted - back, 0)
+                if use_pts:
+                    container.seek(target, stream=stream, backward=True, any_frame=False)
+                overshot = False
+                for i, frame in enumerate(container.decode(stream)):
+                    if (use_pts and i == 0 and target > 0 and frame.pts is not None
+                            and int(frame.pts) > first_wanted):
+                        overshot = True
+                        break
+                    positions = wanted_pts.get(int(frame.pts)) \
+                        if use_pts and frame.pts is not None else wanted.get(i)
+                    if positions:
+                        value = frame.to_ndarray(format="rgb24")
+                        for pos in positions:
+                            out[pos] = value
+                    if all(x is not None for x in out):
+                        break
+                if not overshot:
                     break
+                back = back * 2 if back else step
         missing = [refs[i].frame_index for i, x in enumerate(out) if x is None]
         if missing:
             raise ValueError(f"video {uri!r}: could not decode frame(s) {missing}")
