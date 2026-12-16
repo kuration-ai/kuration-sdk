@@ -5,6 +5,12 @@ change documented APIs with the notice and deprecation process in `docs/compatib
 
 ## Unreleased
 
+- Video from phones is now returned upright. `PyAVMediaProvider` reads the rotation tag a file carries
+  and rotates frames to match, so a clip recorded in portrait comes back as portrait (before, it came
+  back sideways). `VideoMetadata` has a new `rotation` field and `probe` reports the upright width and
+  height. Files without a tag are unchanged. Mixing portrait and landscape clips in one `VideoAdapter`
+  now fails with a frame-shape error instead of silently mixing sideways and upright frames. Pass
+  `PyAVMediaProvider(apply_rotation=False)` to keep the stored orientation.
 - Advanced the development version to `0.3.1.dev0` after the 0.3.0 release (no behavior change).
 
 ## 0.3.0

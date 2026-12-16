@@ -202,9 +202,9 @@ artifact or media source; see [adapters.md](adapters.md).
 | `get_adapter` | `(name, *, registry=None, **kwargs) -> InputAdapter` | construct a registered adapter, optionally through an isolated registry |
 | `InputAdapter` | Protocol: `schema` + `ticks(uri)`; optional lazy `iter_ticks(uri)`, `check_source(uri)`, and `sources_are_paths` | the seam to implement for bespoke formats |
 | `FrameRef` | `(uri, source_id, frame_index, timestamp, stream_index=0, pts=None, time_base=None)` | immutable lazy reference to one source video frame |
-| `VideoMetadata` | `(uri, width, height, frame_count, duration, average_rate, stream_index=0, variable_rate=False, codec=None)` | probed video dimensions, timing, stream, and codec metadata |
+| `VideoMetadata` | `(uri, width, height, frame_count, duration, average_rate, stream_index=0, variable_rate=False, codec=None, rotation=0)` | probed video dimensions (after any applied rotation), timing, stream, and codec metadata |
 | `MediaProvider` | Protocol: `probe(uri)`, `iter_refs(uri, *, source_id=None)`, `decode_batch(refs)` | injectable media metadata/reference/decoding seam |
-| `PyAVMediaProvider` | `(*, remote_cache_size=4)` | bounded CPU video provider (`[video]`); PyAV loads only when probing or decoding |
+| `PyAVMediaProvider` | `(*, remote_cache_size=4, apply_rotation=True)` | bounded CPU video provider (`[video]`); PyAV loads only when probing or decoding; `apply_rotation` returns frames upright when the file carries a rotation tag (set `False` for the stored orientation) |
 | `VideoAdapter` | `(sources, *, provider=None, column="frame", rate_tolerance=1e-09)` | turn video-only sources into ticks with one lazy media column |
 | `JoinedMediaAdapter` | `(adapter, videos, *, provider=None, column="frame", on="timestamp", tolerance=None, mismatch="error")` | strictly align one video to every source from an existing adapter |
 
