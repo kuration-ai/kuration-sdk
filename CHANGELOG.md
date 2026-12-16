@@ -5,6 +5,11 @@ change documented APIs with the notice and deprecation process in `docs/compatib
 
 ## Unreleased
 
+- Fixed `PyAVMediaProvider.decode_batch` failing with "could not decode frame(s)" on some files.
+  A backward seek can land on a keyframe after the first wanted frame, so the wanted frames were
+  never reached. The provider now notices this and seeks again from further back. On the Open P2P
+  toy recording this affected frames 1245 to 1335. Files that seek correctly are unchanged and
+  still seek once.
 - Advanced the development version to `0.3.1.dev0` after the 0.3.0 release (no behavior change).
 
 ## 0.3.0
