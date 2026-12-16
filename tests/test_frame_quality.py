@@ -230,3 +230,15 @@ def test_real_video_roundtrip_ranks_sharp_above_blurred(tmp_path):
     assert len(ranked) == 2
     assert ranked[0].features["frame_sharpness_mean"] > 20 * ranked[1].features["frame_sharpness_mean"]
     assert ranked[1].features["frame_frozen_fraction"] > 0.9
+
+
+def test_blockiness_reads_one_for_flat_and_noise_and_high_for_a_block_grid():
+    from kuration.core.frame_quality import _blockiness
+    rng = np.random.default_rng(2)
+    noise = rng.integers(0, 255, (48, 64), dtype=np.uint8).astype(np.float32)
+    grid = np.kron(rng.integers(0, 255, (6, 8), dtype=np.uint8), np.ones((8, 8), np.uint8))
+    assert _blockiness(np.full((48, 64), 90, np.float32)) == 1.0
+    assert _blockiness(noise) == pytest.approx(1.0, abs=0.1)
+    assert _blockiness(grid.astype(np.float32)) > 5
+    assert _blockiness(np.zeros((10, 10), np.float32)) == 1.0          # too small for a grid
+    assert measure(np.stack([grid[..., None].repeat(3, 2)] * 2))["frame_blockiness_mean"] > 5
