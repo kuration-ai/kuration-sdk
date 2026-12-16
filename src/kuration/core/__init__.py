@@ -58,6 +58,7 @@ from .methods import apply_filters, method_priorities, register_filter
 from .pipeline import Pipeline, input
 from . import builtin_operators  # noqa: F401 -- registers every built-in Method/Filter/Scorer
                                  # as a named Pipeline operator; see builtin_operators.py
+from . import frame_quality  # noqa: F401 -- registers aintropy/frame-quality (NumPy only)
 from .plugins import load_plugins, loaded_plugin_modules, plugin_failures, plugin_provenance
 from .plugin_validation import PluginCheckResult, check_plugins
 from .progress import (ProgressCallback, ProgressSpec, cli_progress, notebook_progress,
@@ -89,6 +90,7 @@ from .output import (
 )
 from .schema import FieldSpec, MediaSpec, SchemaSpec
 from .media import FrameRef, MediaProvider, PyAVMediaProvider, VideoMetadata
+from .video_quality import video_quality_report
 from .transforms import (BatchTransform, TransformContext, apply_transforms,
                          apply_transforms_to_windows, get_transform,
                          register_batch_transform, register_transform)
@@ -136,7 +138,7 @@ __all__ = [
     "InputAdapter", "TimeseriesAdapter", "HDF5Adapter", "NpzAdapter", "JsonlAdapter",
     "CuratedDatasetAdapter", "ParquetDatasetAdapter", "HuggingFaceAdapter", "ZarrAdapter",
     "schema_from_output", "register_adapter", "get_adapter", "detect_adapter",
-    "FrameRef", "VideoMetadata", "MediaProvider", "PyAVMediaProvider",
+    "FrameRef", "VideoMetadata", "MediaProvider", "PyAVMediaProvider", "video_quality_report",
     "VideoAdapter", "JoinedMediaAdapter",
     "BatchTransform", "TransformContext", "register_batch_transform", "register_transform",
     "get_transform",

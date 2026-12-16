@@ -33,6 +33,7 @@ The method is resolved from the registered component name:
 | registered name | normal Python spelling | always-available qualified spelling |
 |---|---|---|
 | `acme/signal-diversity` | `.signal_diversity(...)` | `.acme__signal_diversity(...)` |
+| `aintropy/frame-quality` | `.frame_quality(...)` | `.aintropy__frame_quality(...)` |
 | `aintropy/pixel-shift` | `.pixel_shift(...)` | `.aintropy__pixel_shift(...)` |
 | `aintropy/action-state-consistency` | `.action_state_consistency(...)` | `.aintropy__action_state_consistency(...)` |
 
@@ -238,6 +239,7 @@ operator's execution path needs them.
 
 | registered operator | category | method | expands to | execution dependency |
 |---|---|---|---|---|
+| `aintropy/frame-quality` | Annotation | `.frame_quality(dark_threshold=20, high_clip=250, low_clip=5, frozen_threshold=0.5)` | the bounded transform of the same name | NumPy only |
 | `aintropy/pixel-shift` | Annotation | `.pixel_shift(controls=None, boundary="exclude")` | the bounded transform of the same name | OpenCV via `[pixel-shift]` |
 | `aintropy/action-state-consistency` | Annotation | `.action_state_consistency(baselines=..., controls=None, ...)` | dataset-mode-only: the analyzer of the same name plus pipeline metadata attachment. For a live pipeline, `.score("aintropy/action-state-consistency", out=..., baselines=..., controls=...)` reads pixel-shift's own `Segment.records` instead | OpenCV via `[action-state]` |
 | `aintropy/collision` | Annotation | `.collision(map_for_source=..., map_registry=..., dist_path=..., **thresholds)` | the bounded transform of the same name | trimesh/rtree via `[collision]` |

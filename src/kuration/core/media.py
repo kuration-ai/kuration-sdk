@@ -52,6 +52,7 @@ class VideoMetadata:
     stream_index: int = 0
     variable_rate: bool = False
     codec: Optional[str] = None
+    rotation: int = 0   # degrees counter-clockwise already applied to width/height and frames
 
 
 @runtime_checkable
@@ -71,14 +72,48 @@ def _av():
     return av
 
 
+def _display_rotation(frame) -> int:
+    """Display rotation of a decoded frame in degrees (0, 90, 180 or 270), 0 if none or unknown.
+
+    Some files store frames in a different orientation (for example portrait video stored as
+    landscape) and add a rotation tag. The value follows ffmpeg's convention:
+    counter-clockwise degrees to apply for display. Only right-angle rotations are applied.
+    """
+    value = getattr(frame, "rotation", None)   # PyAV exposes it directly in recent releases
+    if value is None:
+        try:   # older PyAV: read the display matrix side data (3x3, 16.16 fixed point)
+            raw = frame.side_data.get("DISPLAYMATRIX")
+            if raw is None:
+                return 0
+            matrix = np.frombuffer(bytes(raw), dtype="<i4")
+            value = -math.degrees(math.atan2(matrix[1] / 65536.0, matrix[0] / 65536.0))
+        except Exception:
+            return 0
+    try:
+        degrees = int(round(float(value))) % 360
+    except (TypeError, ValueError, OverflowError):
+        return 0
+    return degrees if degrees % 90 == 0 else 0
+
+
+def _rotate_upright(pixels: np.ndarray, degrees: int) -> np.ndarray:
+    """Rotate an HWC image counter-clockwise by 0, 90, 180 or 270 degrees."""
+    if not degrees:
+        return pixels
+    return np.ascontiguousarray(np.rot90(pixels, degrees // 90))
+
+
 class PyAVMediaProvider:
     """CPU RGB provider backed by PyAV, with bounded reuse of staged remote videos."""
     capabilities = {"seeking": True, "variable_frame_rate": True, "streaming": True}
 
-    def __init__(self, *, remote_cache_size: int = 4):
+    def __init__(self, *, remote_cache_size: int = 4, apply_rotation: bool = True):
         if (not isinstance(remote_cache_size, int) or isinstance(remote_cache_size, bool)
                 or remote_cache_size < 0):
             raise ValueError("remote_cache_size must be a non-negative integer")
+        if not isinstance(apply_rotation, bool):
+            raise ValueError("apply_rotation must be True or False")
+        self.apply_rotation = apply_rotation
         from collections import OrderedDict
         from threading import RLock
         self.remote_cache_size = remote_cache_size
@@ -88,10 +123,12 @@ class PyAVMediaProvider:
     def __getstate__(self):
         # Worker processes receive their own secure cache; host temp paths and locks are not
         # portable or pickleable.
-        return {"remote_cache_size": self.remote_cache_size}
+        return {"remote_cache_size": self.remote_cache_size,
+                "apply_rotation": self.apply_rotation}
 
     def __setstate__(self, state):
-        PyAVMediaProvider.__init__(self, remote_cache_size=state["remote_cache_size"])
+        PyAVMediaProvider.__init__(self, remote_cache_size=state["remote_cache_size"],
+                                   apply_rotation=state.get("apply_rotation", True))
 
     def _download_remote(self, uri: str) -> str:
         import os
@@ -196,10 +233,20 @@ class PyAVMediaProvider:
             rate = float(stream.average_rate) if stream.average_rate else None
             duration = (float(stream.duration * stream.time_base)
                         if stream.duration is not None and stream.time_base else None)
-            return VideoMetadata(uri, stream.width, stream.height,
+            width, height, rotation = stream.width, stream.height, 0
+            if self.apply_rotation:   # the tag is only visible on a decoded frame
+                try:
+                    first = next(container.decode(stream), None)
+                except av.error.FFmpegError:
+                    first = None   # a file whose first frame cannot be decoded still probes
+                rotation = _display_rotation(first) if first is not None else 0
+                if rotation in (90, 270):
+                    width, height = height, width
+            return VideoMetadata(uri, width, height,
                                  int(stream.frames) if stream.frames else None, duration, rate,
                                  stream.index, False,
-                                 getattr(getattr(stream, "codec_context", None), "name", None))
+                                 getattr(getattr(stream, "codec_context", None), "name", None),
+                                 rotation)
 
     def iter_refs(self, uri: str, *, source_id: Optional[str] = None) -> Iterator[FrameRef]:
         av = _av()
@@ -249,17 +296,36 @@ class PyAVMediaProvider:
                            ((refs[indexes[0]], indexes) for indexes in wanted.values())
                            if ref.pts is not None})
             use_pts = len(wanted_pts) == len(wanted)
-            if use_pts:
-                container.seek(min(wanted_pts), stream=stream, backward=True, any_frame=False)
-            for i, frame in enumerate(container.decode(stream)):
-                positions = wanted_pts.get(int(frame.pts)) if use_pts and frame.pts is not None \
-                    else wanted.get(i)
-                if positions:
-                    value = frame.to_ndarray(format="rgb24")
-                    for pos in positions:
-                        out[pos] = value
-                if all(x is not None for x in out):
+            first_wanted = min(wanted_pts) if use_pts else 0
+            # A backward seek is meant to land on the keyframe at or before the target, but some
+            # files land on a later one and then the wanted frames are never seen. When the
+            # first decoded frame is already past the first wanted one, seek again from
+            # further back (1 s, 2 s, 4 s, ...) until it is not; a seek to 0 is the last try.
+            step = max(int(1 / stream.time_base), 1) if stream.time_base else 1000
+            back = 0
+            while True:
+                target = max(first_wanted - back, 0)
+                if use_pts:
+                    container.seek(target, stream=stream, backward=True, any_frame=False)
+                overshot = False
+                for i, frame in enumerate(container.decode(stream)):
+                    if (use_pts and i == 0 and target > 0 and frame.pts is not None
+                            and int(frame.pts) > first_wanted):
+                        overshot = True
+                        break
+                    positions = wanted_pts.get(int(frame.pts)) \
+                        if use_pts and frame.pts is not None else wanted.get(i)
+                    if positions:
+                        value = frame.to_ndarray(format="rgb24")
+                        if self.apply_rotation:
+                            value = _rotate_upright(value, _display_rotation(frame))
+                        for pos in positions:
+                            out[pos] = value
+                    if all(x is not None for x in out):
+                        break
+                if not overshot:
                     break
+                back = back * 2 if back else step
         missing = [refs[i].frame_index for i, x in enumerate(out) if x is None]
         if missing:
             raise ValueError(f"video {uri!r}: could not decode frame(s) {missing}")
