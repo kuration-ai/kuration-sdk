@@ -199,3 +199,51 @@ def test_file_without_a_video_stream_still_reports_the_same_error(tmp_path):
         handle.writeframes(b"\x00\x00" * 800)
     with pytest.raises(ValueError, match="no video stream"):
         PyAVMediaProvider().probe(str(path))
+
+
+def test_probe_still_works_when_the_first_frame_cannot_be_decoded(tmp_path, monkeypatch):
+    """The tag is read from a decoded frame; a file whose first frame is damaged must still
+    probe (without a rotation) instead of failing, as it did before rotation was read."""
+    import av
+    import kuration.core.media as media
+
+    path = tmp_path / "clip.mp4"
+    with av.open(str(path), "w") as container:
+        stream = container.add_stream("mpeg4", rate=5)
+        stream.width, stream.height, stream.pix_fmt = 32, 16, "yuv420p"
+        for i in range(6):
+            frame = av.VideoFrame.from_ndarray(np.full((16, 32, 3), i * 30, np.uint8), "rgb24")
+            for packet in stream.encode(frame):
+                container.mux(packet)
+        for packet in stream.encode():
+            container.mux(packet)
+
+    class Damaged:
+        def __init__(self, container):
+            self._c = container
+
+        def decode(self, *args, **kwargs):
+            raise av.error.InvalidDataError(1, "damaged first frame")
+
+        def __enter__(self):
+            self._c.__enter__()
+            return self
+
+        def __exit__(self, *exc):
+            return self._c.__exit__(*exc)
+
+        def __getattr__(self, name):
+            return getattr(self._c, name)
+
+    class DamagedAv:
+        error = av.error
+
+        def open(self, *args, **kwargs):
+            return Damaged(av.open(*args, **kwargs))
+
+        def __getattr__(self, name):
+            return getattr(av, name)
+
+    monkeypatch.setattr(media, "_av", lambda: DamagedAv())
+    meta = PyAVMediaProvider().probe(str(path))
+    assert (meta.width, meta.height, meta.rotation) == (32, 16, 0)

@@ -235,7 +235,10 @@ class PyAVMediaProvider:
                         if stream.duration is not None and stream.time_base else None)
             width, height, rotation = stream.width, stream.height, 0
             if self.apply_rotation:   # the tag is only visible on a decoded frame
-                first = next(container.decode(stream), None)
+                try:
+                    first = next(container.decode(stream), None)
+                except av.error.FFmpegError:
+                    first = None   # a file whose first frame cannot be decoded still probes
                 rotation = _display_rotation(first) if first is not None else 0
                 if rotation in (90, 270):
                     width, height = height, width

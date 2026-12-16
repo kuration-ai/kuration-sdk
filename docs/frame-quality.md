@@ -54,6 +54,11 @@ The defaults are starting points, not calibrated limits. `low_clip` must be belo
 
 - **Compare sharpness between footage of the same size.** The Laplacian variance depends on
   resolution, so a 1080p and a 192x192 version of the same video give different values.
+- **The one-pixel border is ignored** by the sharpness measure. OpenCV's `Laplacian` counts it, so
+  on frames with black bars or padding edges OpenCV reads higher; inside the border the two agree.
+- **"Frozen" means "no change".** A still scene reads as frozen too, and so does footage that is
+  very dark or fully clipped, because the differences between frames shrink. Use it together with
+  `frame_dark_fraction` and the clipped fractions before treating a window as a stalled stream.
 - **Compression matters.** Heavily compressed or noisy footage reads as sharper than it looks,
   because noise adds edges. A frozen frame from a camera that adds noise may not read as frozen.
 - **Cost.** About 3 ms per 856x480 frame on a laptop CPU. The measures are computed one frame
