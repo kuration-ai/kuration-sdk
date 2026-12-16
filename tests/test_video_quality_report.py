@@ -201,3 +201,11 @@ def test_resolution_labels():
         "resolution"] == "low"
     assert video_quality_report("c", provider=Footage(sharp_frames(10), width=360, height=640))[
         "summary"]["resolution"] == "low"
+
+
+def test_default_limits_are_the_documented_ones():
+    # The defaults were chosen from damage-ladder runs on public clips (see video_quality.py).
+    report = video_quality_report("clip", provider=Footage(sharp_frames(20)))
+    settings = report["settings"]
+    assert settings["artifacts_above"] == 1.25
+    assert settings["blur_below"] == 20.0

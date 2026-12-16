@@ -7,21 +7,39 @@ camera model, so it applies to any footage a pipeline can read:
 
 ``frame_sharpness_mean``, ``frame_sharpness_min``
     Variance of the Laplacian of the luma image (higher is sharper). Blur lowers it.
+    Why: motion blur, defocus and a smeared lens hide the details a vision model must learn
+    from (edges, small objects, hands and tools), and labels on such frames are noisy. The
+    mean ranks windows; the minimum catches a window that is mostly sharp but has one bad frame.
 ``frame_brightness_mean``, ``frame_contrast_mean``
     Mean and standard deviation of the luma image, on a 0 to 255 scale.
+    Why: very dark or washed-out footage (night, a covered lens, fog, a lights-off room) carries
+    little signal, and a dataset skewed to one lighting condition generalises badly. Brightness
+    and contrast also let you bin windows to balance lighting across a training set.
 ``frame_dark_fraction``
     Share of the window's frames whose mean luma is below ``dark_threshold`` (black frames).
+    Why: black frames come from camera start-up, a covered lens, a dropped feed or an encoder
+    fill. They are cheap to find and should almost never be training data.
 ``frame_clipped_high_fraction``, ``frame_clipped_low_fraction``
     Share of pixels at or above ``high_clip`` (blown out) or at or below ``low_clip`` (crushed
     to black), averaged over the window's frames.
+    Why: the mean brightness can look fine while half the picture is lost to glare or shadow.
+    Clipped pixels have no detail left to recover, so this catches backlight, a window in the
+    scene, welding or a flashlight, and under-exposure that the mean alone would miss.
 ``frame_frozen_fraction``
     Share of consecutive frame pairs whose mean absolute luma difference is at most
     ``frozen_threshold`` (a frozen, stalled or duplicated stream). A one-frame window has no
     pairs and reports ``0.0``.
+    Why: a stalled camera, a repeated frame from a dropped network packet or a duplicated
+    segment gives many near-identical frames. They add cost and no new information, and for
+    motion or action learning they look like "nothing happens". It means "no change", so a
+    still scene reads as frozen too; read it together with the other measures.
 ``frame_blockiness_mean``
     Compression-artifact measure: the mean luma step across 8-pixel block borders divided by the
     mean step inside blocks, over both directions. About ``1.0`` means no visible block grid;
     heavily compressed video reads higher (capped at 20). Flat or too-small frames report ``1.0``.
+    Why: footage that was re-encoded at a low bit rate or uploaded through a chat or streaming
+    service shows a visible 8x8 grid. A model can learn the grid instead of the scene, and it
+    hides fine detail. Sharpness alone misses this, because block edges add false "sharpness".
 
 Sharpness depends on resolution, so compare it between footage of the same size. The defaults
 are starting points, not calibrated limits; look at the distribution on your own data first.
@@ -77,7 +95,12 @@ def _luma(frame: np.ndarray, weights: np.ndarray) -> np.ndarray:
 
 
 def _blockiness(luma: np.ndarray, block: int = 8) -> float:
-    """Mean luma step on block borders over the mean step inside blocks (1.0 = no block grid)."""
+    """Mean luma step on block borders over the mean step inside blocks (1.0 = no block grid).
+
+    Block codecs (JPEG, MPEG-4, H.264) quantise 8x8 or 16x16 blocks separately, so at low bit
+    rates the picture steps more across block borders than inside them. Natural detail has no
+    preferred grid, so its ratio stays near 1.0.
+    """
     ratios = []
     for axis in (0, 1):
         if luma.shape[axis] < 2 * block + 1:
@@ -123,17 +146,21 @@ class FrameQuality:
         dark = frozen = pairs = 0
         previous = None
         for frame in frames:   # one frame at a time keeps memory bounded for large windows
+            # Luma only: brightness, edges and block steps are all luminance effects, and one
+            # channel is a third of the work of three.
             luma = _luma(frame, weights)
             mean = float(luma.mean())
-            sharpness.append(_laplacian_variance(luma))
+            sharpness.append(_laplacian_variance(luma))   # blur: edges lose energy
             brightness.append(mean)
             contrast.append(float(luma.std()))
             blocky.append(_blockiness(luma))
-            dark += mean < self.dark_threshold
+            dark += mean < self.dark_threshold             # black or near-black frame
+            # Clipped share is per pixel, so a half-blown frame counts even if its mean is fine.
             high += float((luma >= self.high_clip).mean())
             low += float((luma <= self.low_clip).mean())
             if previous is not None:
                 pairs += 1
+                # Mean absolute change between neighbours: near zero means a repeated frame.
                 frozen += float(np.abs(luma - previous).mean()) <= self.frozen_threshold
             previous = luma
         count = len(sharpness)

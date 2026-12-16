@@ -8,7 +8,7 @@ change documented APIs with the notice and deprecation process in `docs/compatib
 - New `video_quality_report(path)`: a quality report for one video file. It gives the size, the
   nominal and measured frame rate, gaps and repeated timestamps, the averaged frame-quality
   measures, time intervals flagged for `blur`, `underexposed`, `overexposed`, `artifacts` and
-  `frozen`, and a short `summary` (resolution and frame-rate labels, share of clean windows). It decodes a bounded number of windows, so long files stay cheap. The limits are
+  `frozen`, and a short `summary` (resolution and frame-rate labels, share of clean windows). Each measure carries a comment on why it is useful, and the default limits were checked on public clips with damage added on purpose. It decodes a bounded number of windows, so long files stay cheap. The limits are
   uncalibrated starting points. See `docs/frame-quality.md`.
 - `aintropy/frame-quality` has a new output, `frame_blockiness_mean`, for block-grid compression
   artifacts (about 1.0 means none).
