@@ -104,7 +104,7 @@ are grouped below by user task.
   `score_sources`, `SegmentScorer`, `register_scorer`, `get_scorer`, `apply_scorers`.
 - Inputs: `InputAdapter`, `TimeseriesAdapter`, `JsonlAdapter`, `HDF5Adapter`, `NpzAdapter`,
   `ParquetDatasetAdapter`, `HuggingFaceAdapter`, `ZarrAdapter`, `CuratedDatasetAdapter`,
-  `VideoAdapter`, `JoinedMediaAdapter`, `MediaProvider`, `PyAVMediaProvider`,
+  `VideoAdapter`, `JoinedMediaAdapter`, `MediaProvider`, `PyAVMediaProvider`, `record_stream`,
   `schema_from_output`, `register_adapter`, `get_adapter`.
 - Batch transforms and execution: `BatchTransform`, `TransformContext`,
   `register_batch_transform`, `register_transform`, `get_transform`, `apply_transforms`,

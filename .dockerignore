@@ -1,0 +1,11 @@
+# Send Docker only what docker/Dockerfile copies.
+*
+!pyproject.toml
+!README.md
+!LICENSE
+!MANIFEST.in
+!src
+!examples/quickstart.py
+!docker/app
+**/__pycache__
+**/*.egg-info

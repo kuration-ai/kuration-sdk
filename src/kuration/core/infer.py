@@ -36,6 +36,9 @@ _BOOL = (bool, np.bool_)
 def sniff(source) -> str:
     """Adapter kind from a path, by extension (or a directory of .parquet parts)."""
     p = str(source)
+    from .stream import is_stream
+    if is_stream(p):
+        return "video"          # recorded to a local MP4 first; see kuration.core.stream
     ext = os.path.splitext(p)[1].lower()
     if ext in _EXT_KINDS:
         return _EXT_KINDS[ext]
@@ -49,7 +52,8 @@ def sniff(source) -> str:
     raise ValueError(
         f"cannot infer an adapter for {p!r}: supported extensions are .csv/.parquet "
         f"(timeseries), .jsonl, .npz, .h5/.hdf5 (hdf5), .zarr, .json (rows), or a directory of "
-        f".parquet parts, or .mp4/.m4v/.mov video — pass an explicit adapter= for anything else")
+        f".parquet parts, .mp4/.m4v/.mov video, or an rtsp:// stream — pass an explicit "
+        f"adapter= for anything else")
 
 
 # ---- plain-JSON rows --------------------------------------------------------

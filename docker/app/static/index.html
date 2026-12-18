@@ -1,0 +1,231 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kuration</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="app.css">
+<script type="module" src="app.js"></script>
+</head>
+<body>
+<header class="bar">
+  <h1>Kuration</h1>
+  <nav aria-label="Sections">
+    <a href="#video">Video frames</a>
+    <a href="#series">Time series</a>
+    <a href="#saved">Saved results</a>
+  </nav>
+  <span class="version"></span>
+</header>
+
+<main id="video" class="page console">
+  <form class="panel" aria-label="Rules">
+    <section class="drop">
+      <h2>Video</h2>
+      <select name="source" aria-label="Video" required></select>
+      <button type="button" class="button upload">Upload video</button>
+      <input type="file" accept=".mp4,.m4v,.mov" aria-label="Upload video" hidden>
+    </section>
+
+    <section>
+      <h2><label class="switch">Motion <input type="checkbox" role="switch" name="require_motion" checked></label></h2>
+      <fieldset class="motion">
+        <div class="row"><span>Measured in</span><output class="where">Whole picture</output></div>
+        <p class="hint region-hint">Draw a region on the video to ignore movement elsewhere.</p>
+        <ul class="regions"></ul>
+        <label class="row">Pixel change <output class="change-value">10</output></label>
+        <input name="pixel_change" type="range" min="1" max="60" step="1" value="10" aria-label="Pixel change">
+        <p class="hint">How much a spot must brighten or darken, out of 255. Raise it to ignore noise.</p>
+        <label class="row">Minimum area <span class="unit" data-unit="%">
+          <input name="min_area" type="number" min="0.1" max="100" step="any" value="1" required></span></label>
+        <label class="row">Minimum duration <span class="unit" data-unit="s">
+          <input name="min_duration" type="number" min="0" max="60" step="any" value="0.2" required></span></label>
+      </fieldset>
+    </section>
+
+    <section>
+      <h2>Picture quality</h2>
+      <label class="row">Minimum brightness
+        <input name="min_brightness" type="number" min="0" max="255" step="any" value="10" required></label>
+      <label class="row">Minimum sharpness
+        <input name="min_sharpness" type="number" min="0" max="1000000" step="any" value="30" required></label>
+      <p class="hint">Judged on the whole picture.</p>
+    </section>
+
+    <section>
+      <h2>Frames to keep</h2>
+      <div class="segments" role="radiogroup" aria-label="Keep the sharpest frame of each">
+        <label><input type="radio" name="keep_per" value="event" checked><span>One per event</span></label>
+        <label><input type="radio" name="keep_per" value="interval"><span>One per interval</span></label>
+      </div>
+      <label class="row" data-for="event">Event ends after still for <span class="unit" data-unit="s">
+        <input name="merge_gap" type="number" min="0" max="600" step="any" value="1" required></span></label>
+      <label class="row" data-for="interval">Interval length <span class="unit" data-unit="s">
+        <input name="interval" type="number" min="0.01" max="3600" step="any" value="1" required></span></label>
+      <label class="row">Limit
+        <input name="max_frames" type="number" min="1" max="1000" step="1" value="200" required></label>
+      <label class="stack">If more pass, prefer
+        <select name="prefer">
+          <option value="time">An even spread over time</option>
+          <option value="motion">A mix of small and large movement</option>
+          <option value="sharpness">The sharpest frames</option>
+        </select></label>
+    </section>
+    <button type="button" class="link reset">Reset rules</button>
+    <div class="run">
+      <div class="working status" role="status"></div>
+      <button type="button" class="button primary process">Process video</button>
+      <button type="button" class="link cancel" hidden>Cancel</button>
+    </div>
+  </form>
+
+  <section class="viewer" aria-label="Video">
+    <div class="tools" role="toolbar" aria-label="Region tools">
+      <button type="button" data-tool="select" aria-pressed="true">
+        <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 2l9 5.2-4 1.1-1.9 3.9z"/></svg>Select</button>
+      <button type="button" data-tool="rectangle" aria-pressed="false">
+        <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2.5 4h11v8h-11z"/></svg>Rectangle</button>
+      <button type="button" data-tool="polygon" aria-pressed="false">
+        <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 12.5L2.5 6 8 2.5 13.5 6.5 11.5 13z"/></svg>Polygon</button>
+      <button type="button" class="delete" disabled>
+        <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 4.5h10M6.5 4.5V3h3v1.5M4.5 4.5l.6 8.5h5.8l.6-8.5"/></svg>Delete</button>
+      <span class="tool-hint"></span>
+      <label class="check"><input type="checkbox" class="show-movement" checked> Show movement</label>
+    </div>
+    <div class="stage">
+      <div class="picture">
+        <img alt="Current video frame">
+        <canvas hidden></canvas>
+        <svg tabindex="0" role="application" aria-label="Regions. Use the tools above to draw; arrow keys move a selected region and Delete removes it."></svg>
+      </div>
+    </div>
+    <div class="transport">
+      <div class="steps">
+        <button type="button" class="previous" title="Previous kept frame" aria-label="Previous kept frame">
+          <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 3v10M12.5 3L6 8l6.5 5z"/></svg></button>
+        <button type="button" class="back" title="Back one frame" aria-label="Back one frame">
+          <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M10.5 3L5 8l5.5 5"/></svg></button>
+        <button type="button" class="forward" title="Forward one frame" aria-label="Forward one frame">
+          <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M5.5 3L11 8l-5.5 5"/></svg></button>
+        <button type="button" class="next" title="Next kept frame" aria-label="Next kept frame">
+          <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M12.5 3v10M3.5 3L10 8l-6.5 5z"/></svg></button>
+      </div>
+      <output class="moment"></output>
+      <select class="score" aria-label="Score shown on the timeline">
+        <option value="motion">Motion</option>
+        <option value="sharpness">Sharpness</option>
+        <option value="brightness">Brightness</option>
+      </select>
+    </div>
+    <div class="track" tabindex="0" role="slider" aria-label="Position in video" aria-valuemin="0">
+      <canvas></canvas><div class="playhead" hidden></div>
+    </div>
+    <ul class="legend">
+      <li><i style="background:var(--mark)"></i>Kept</li>
+      <li><i style="background:var(--spare)"></i>Passed, over the limit</li>
+      <li><i style="background:var(--rejected)"></i>Rejected</li>
+      <li class="minimum"><i class="rule"></i>Your minimum</li>
+    </ul>
+  </section>
+
+  <section class="results" aria-label="Kept frames">
+    <div class="results-head">
+      <div class="title">
+        <h2 class="headline" aria-live="polite">No results yet</h2>
+        <div class="views segments" role="radiogroup" aria-label="Show frames as">
+          <label><input type="radio" name="view" value="list" checked disabled><span>List</span></label>
+          <label><input type="radio" name="view" value="grid" disabled><span>Grid</span></label>
+        </div>
+      </div>
+      <p class="reasons"></p>
+      <p class="outdated notice" role="status" hidden>Settings changed. Click Process to update these results.</p>
+      <p class="advice notice" hidden></p>
+      <button type="button" class="button primary save" disabled>Save and download</button>
+      <div class="saving status" role="status"></div>
+    </div>
+    <ol class="frames"></ol>
+  </section>
+</main>
+
+<main id="series" class="page report" hidden>
+  <form class="panel" aria-label="Options">
+    <section class="drop">
+      <h2>Data</h2>
+      <select name="source" aria-label="Data" required></select>
+      <button type="button" class="button upload">Upload CSV or Parquet</button>
+      <input type="file" accept=".csv,.parquet" aria-label="Upload CSV or Parquet" hidden>
+      <p class="hint">Each file is one session. Pick a folder to use all its files.</p>
+    </section>
+    <section>
+      <h2>Score</h2>
+      <label class="stack">Column <select name="column" required></select></label>
+      <label class="stack">Score each window by
+        <select name="measure">
+          <option value="std">How much it varies</option>
+          <option value="mean">Average</option>
+          <option value="max">Highest value</option>
+          <option value="min">Lowest value</option>
+          <option value="rate">Share of non-zero values</option>
+          <option value="jerk">Average change per step</option>
+        </select></label>
+      <label class="row">Window <span class="unit" data-unit="rows">
+        <input name="window" type="number" min="1" max="1000000" step="1" value="12" required></span></label>
+      <label class="row">New window every <span class="unit" data-unit="rows">
+        <input name="stride" type="number" min="1" max="1000000" step="1" value="6" required></span></label>
+    </section>
+    <section>
+      <h2>Windows to keep</h2>
+      <label class="row">Limit
+        <input name="count" type="number" min="1" max="100000" step="1" value="12" required></label>
+      <label class="stack">Prefer
+        <select name="choose_by">
+          <option value="equal">An even spread of scores</option>
+          <option value="top-k">The highest scores</option>
+          <option value="weighted">Random, favouring high scores</option>
+        </select></label>
+    </section>
+    <section>
+      <h2>Time and device columns</h2>
+      <label class="stack">Time <select name="time"></select></label>
+      <label class="stack">Device <select name="entity"></select></label>
+    </section>
+    <div class="run">
+      <div class="working status" role="status"></div>
+      <button type="button" class="button primary process">Process data</button>
+      <button type="button" class="link cancel" hidden>Cancel</button>
+    </div>
+  </form>
+  <section class="report-body">
+    <div class="report-head">
+      <div><h2 class="headline" aria-live="polite">No results yet</h2><p class="reasons"></p></div>
+      <button type="button" class="button primary save" disabled>Save and download</button>
+    </div>
+    <p class="outdated notice" role="status" hidden>Settings changed. Click Process to update these results.</p>
+    <div class="saving status" role="status"></div>
+    <div class="content" hidden>
+      <h3>Scores before and after</h3>
+      <div class="card"><div class="histogram"></div>
+        <ul class="legend">
+          <li><i style="background:var(--signal)"></i>All windows</li>
+          <li><i style="background:var(--mark)"></i>Kept windows</li>
+        </ul></div>
+      <h3 class="sessions-title"></h3>
+      <div class="sessions"></div>
+      <h3>Kept windows</h3>
+      <div class="card table"><table><thead><tr><th>Session</th><th class="number">First row</th>
+        <th class="number">Last row</th><th class="number">Score</th></tr></thead><tbody></tbody></table></div>
+    </div>
+  </section>
+</main>
+
+<main id="saved" class="page saved" hidden>
+  <h2>Saved results</h2>
+  <p class="hint">Everything here is also in the <code>out</code> folder of your data folder.</p>
+  <div class="status" role="status"></div>
+  <div class="card table" hidden><table><thead><tr><th>Name</th><th>Type</th><th class="number">Items</th>
+    <th class="number">Size</th><th>Saved</th><th><span class="unseen">Download</span></th></tr></thead><tbody></tbody></table></div>
+</main>
+<div id="tip" hidden></div>
+</body>
+</html>

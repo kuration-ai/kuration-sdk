@@ -56,6 +56,7 @@ from .html_report import render_html_report, write_html_report
 from .manifest import build_config, dump_segment_manifest, write_config
 from .methods import apply_filters, method_priorities, register_filter
 from .pipeline import Pipeline, input
+from .stream import record_stream
 from . import builtin_operators  # noqa: F401 -- registers every built-in Method/Filter/Scorer
                                  # as a named Pipeline operator; see builtin_operators.py
 from .plugins import load_plugins, loaded_plugin_modules, plugin_failures, plugin_provenance
@@ -170,7 +171,7 @@ __all__ = [
     "evaluate_quality", "check_quality", "validate_expectations",
     "QualityGateResult", "QualityGateError",
     "render_html_report", "write_html_report",
-    "infer_schema", "Pipeline", "input",
+    "infer_schema", "Pipeline", "input", "record_stream",
     "load_plugins", "loaded_plugin_modules", "plugin_failures", "plugin_provenance",
     "check_plugins",
     "PluginCheckResult", "ProgressCallback", "ProgressSpec", "progress_callback",

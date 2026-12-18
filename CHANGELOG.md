@@ -5,6 +5,13 @@ change documented APIs with the notice and deprecation process in `docs/compatib
 
 ## Unreleased
 
+- Added live RTSP sources. `input("rtsp://camera/stream", duration=60)` records each stream to a
+  local MP4 for the given seconds, several cameras at the same time, then curates the recordings
+  like any other video; `record_to=` keeps them. `record_stream()` records on its own. Recording
+  copies the compressed video without re-encoding and starts at a key frame. File names, messages,
+  and recorded operations show a stream URL without its username and password, and with the value
+  of every parameter hidden except channel and stream selectors. Works with the existing `[video]`
+  extra (PyAV 12 and later).
 - Advanced the development version to `0.3.1.dev0` after the 0.3.0 release (no behavior change).
 
 ## 0.3.0

@@ -64,6 +64,47 @@ The default mismatch policy is `error`; `drop` must be requested explicitly. Imp
 decoder by satisfying `MediaProvider.probe`, `iter_refs`, and `decode_batch`; providers declare
 capabilities and return `(B,H,W,C)` arrays in bounded batches.
 
+### Live cameras (RTSP)
+
+An `rtsp://` or `rtsps://` URL is a video source too. Video is decoded lazily, by seeking back to
+the frames a stage needs, and a live stream cannot be rewound, so `input()` first records each
+stream to a local MP4 for `duration=` seconds, then curates the recordings like any other video:
+
+```python
+from kuration import input, record_stream
+
+# Five minutes from two cameras, recorded at the same time.
+cameras = input(["rtsp://user:pass@192.168.1.20:554/Streaming/Channels/101",
+                 "rtsp://user:pass@192.168.1.21:554/Streaming/Channels/101"],
+                duration=300, record_to="recordings")
+
+# Or record on its own, with UDP transport and a shorter timeout, and pass the file later.
+clip = record_stream("rtsp://192.168.1.20/live", "door.mp4", duration=60, transport="udp",
+                     timeout=5)
+```
+
+Recording copies the camera's compressed video as it arrives, without re-encoding, so it uses
+little CPU and loses no quality; audio is left out. Each recording starts at the first key frame
+and its times count from zero. The pipeline's sources are the recordings, which `record_to=` keeps
+under names like `192.168.1.20-101-3f2a9c-20261214-093005.mp4`; without it they go to a temporary
+folder that is removed when the process exits. A camera that does not answer within `timeout`
+seconds (10 by default) fails with its address; one that stops part-way keeps what was recorded,
+with a `RuntimeWarning`.
+
+If one of several cameras fails, the others stop and its error is raised. Recordings that had
+already finished stay in the `record_to=` folder and are listed in a note on the error. Each camera
+can be listed once.
+
+File names, messages, and the pipeline's recorded operations never show a URL as you wrote it. The
+username and password are removed, and the value of every `name=value` parameter, in the query or
+the path, becomes `***` unless the name picks a channel or stream (`channel`, `channelno`, `chn`,
+`ch`, `stream`, `streamtype`, `subtype`, `profile`). The rest of the path is shown, so do not rely on this for a
+camera whose path is itself a secret. Percent-encode special characters in a password, such as `#`
+as `%23`.
+
+Cameras' clocks drift, so two recordings' measured frame rates can differ slightly; pass
+`rate_tolerance=` (for example `0.01`) to combine them.
+
 ## The generic timeseries adapter (no per-dataset code)
 
 A CSV / Parquet table (or a list of row dicts) where rows sharing a `time_column` value form

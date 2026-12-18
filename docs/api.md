@@ -65,7 +65,7 @@ required; see [pipeline.md](pipeline.md) for the full operator reference.
 
 | name | signature | does |
 |---|---|---|
-| `input` | `(src=None, *, schema=None, adapter=None, sources=None, fields=None, time=None, entity=None, hz=None, kinds=None, sample=200, globals=None, registry=None, **adapter_kw) -> Pipeline` | sniff `src`, infer a schema (unless `schema=`), build the adapter — eagerly, loudly; an explicit registry also resolves named adapters in isolation |
+| `input` | `(src=None, *, schema=None, adapter=None, sources=None, fields=None, time=None, entity=None, hz=None, kinds=None, sample=200, globals=None, registry=None, **adapter_kw) -> Pipeline` | sniff `src`, infer a schema (unless `schema=`), build the adapter — eagerly, loudly; an explicit registry also resolves named adapters in isolation. An `rtsp://` or `rtsps://` source is recorded first: pass `duration=` seconds, and `record_to=` a folder to keep the recordings |
 | `Pipeline` | `(*, schema, adapter, sources, in_memory, ops, registry=None)` | immutable pipeline type; ordinary users construct it through `input(...)`, while extensions receive and return it |
 | `infer_schema` | `(sample, *, name="inferred", time=None, entity=None, hz=None, kinds=None) -> (SchemaSpec, hints)` | classify a sample (rows/dict-of-arrays/ticks) into a schema + adapter `fields=` hints |
 | `Pipeline.window` | `(window, stride=None, unit="steps") -> Pipeline` | set the `Segmenter` |
@@ -207,6 +207,7 @@ artifact or media source; see [adapters.md](adapters.md).
 | `PyAVMediaProvider` | `(*, remote_cache_size=4)` | bounded CPU video provider (`[video]`); PyAV loads only when probing or decoding |
 | `VideoAdapter` | `(sources, *, provider=None, column="frame", rate_tolerance=1e-09)` | turn video-only sources into ticks with one lazy media column |
 | `JoinedMediaAdapter` | `(adapter, videos, *, provider=None, column="frame", on="timestamp", tolerance=None, mismatch="error")` | strictly align one video to every source from an existing adapter |
+| `record_stream` | `(url, path, *, duration, transport="tcp", timeout=10.0) -> str` | record `duration` seconds of a live RTSP stream's video to an MP4 without re-encoding (`[video]`), from its first key frame; messages show the URL without credentials |
 
 ## Batch transforms and execution
 

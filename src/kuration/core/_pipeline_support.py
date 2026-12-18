@@ -94,10 +94,15 @@ def jsonable(value):
 
 def describe_src(src) -> Any:
     from .provenance import publishable_source_id
+    from .stream import display_name
+
+    def one(item: str) -> str:
+        # Some cameras put credentials in the path itself, which the generic ID would keep.
+        return publishable_source_id(display_name(item))
     if isinstance(src, str):
-        return publishable_source_id(src)
+        return one(src)
     if isinstance(src, (list, tuple)) and src and all(isinstance(item, str) for item in src):
-        return [publishable_source_id(item) for item in src]
+        return [one(item) for item in src]
     return f"<in-memory {type(src).__name__}>"
 
 

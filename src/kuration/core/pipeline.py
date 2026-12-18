@@ -84,7 +84,10 @@ def _unique_sources(sources: list[str], *, context: str) -> list[str]:
             duplicates.append(source)
         seen.add(source)
     if duplicates:
-        raise ValueError(f"{context}: duplicate source ID(s) {duplicates}; sources must be unique")
+        from .stream import display_name
+        raise ValueError(f"{context}: duplicate source ID(s) "
+                         f"{[display_name(source) for source in duplicates]}; "
+                         f"sources must be unique")
     return sources
 
 
@@ -269,14 +272,16 @@ def input(src=None, *, schema=None, adapter=None, sources=None, fields=None,
         from .registry import Registry
         if not isinstance(registry, Registry):
             raise ValueError("input(registry=...) needs a Registry")
-    op = {"op": "input",
-          "args": [] if src is None else [_describe_src(src)],
-          "kwargs": {k: _jsonable(v) for k, v in dict(
-              schema=schema, adapter=adapter,
-              sources=_describe_src(sources) if sources is not None else None,
-              fields=fields, time=time,
-              entity=entity, hz=hz, kinds=kinds, sample=sample, globals=globals,
-              **adapter_kw).items() if v is not None}}
+    recorded_kwargs = {k: _jsonable(v) for k, v in dict(
+        schema=schema, adapter=adapter,
+        sources=_describe_src(sources) if sources is not None else None,
+        fields=fields, time=time,
+        entity=entity, hz=hz, kinds=kinds, sample=sample, globals=globals,
+        **adapter_kw).items() if v is not None}
+    if "record_to" in recorded_kwargs:       # a host-local folder, published like a source
+        recorded_kwargs["record_to"] = _describe_src(str(adapter_kw["record_to"]))
+    op = {"op": "input", "args": [] if src is None else [_describe_src(src)],
+          "kwargs": recorded_kwargs}
     if isinstance(schema, dict):
         schema = SchemaSpec.from_dict(schema)
 
@@ -414,8 +419,9 @@ def _expand_paths(src) -> tuple[list[str], str]:
     """Resolve a path/glob/list-of-paths to (sorted sources, sniffed kind). Loud on an empty
     glob or mixed kinds."""
     from .infer import sniff
+    from .stream import display_name, is_stream
     if isinstance(src, str):
-        if any(c in src for c in _GLOB_CHARS):
+        if any(c in src for c in _GLOB_CHARS) and not is_stream(src):
             from .io import glob as _glob
             paths = _glob(src)
             if not paths:
@@ -427,7 +433,8 @@ def _expand_paths(src) -> tuple[list[str], str]:
     _unique_sources(paths, context="input()")
     kinds_ = {p: sniff(p) for p in paths}
     if len(set(kinds_.values())) > 1:
-        raise ValueError(f"input(): mixed source kinds {kinds_} — all sources must be the "
+        shown = {display_name(path): kind for path, kind in kinds_.items()}
+        raise ValueError(f"input(): mixed source kinds {shown} — all sources must be the "
                          f"same kind")
     return paths, next(iter(kinds_.values()))
 
@@ -440,6 +447,17 @@ def _input_files(src, op, *, schema, fields, time, entity, hz, kinds, sample, gl
             raise ValueError("video input probes its media schema; schema/fields/time/entity "
                              "overrides are not supported (use input(adapter=...) instead)")
         from .media import VideoAdapter
+        from .stream import is_stream, record_sources
+        duration = adapter_kw.pop("duration", None)
+        record_to = adapter_kw.pop("record_to", None)
+        if any(is_stream(path) for path in paths):
+            if duration is None:
+                raise ValueError("input(): a live stream needs duration=, the number of seconds "
+                                 "to record, e.g. input('rtsp://camera/stream', duration=60)")
+            paths = record_sources(paths, duration=duration, folder=record_to)
+        elif duration is not None or record_to is not None:
+            raise ValueError("input(): duration= and record_to= apply only to rtsp:// and "
+                             "rtsps:// stream sources")
         video_ad = VideoAdapter(paths, **adapter_kw)
         return Pipeline(schema=video_ad.schema, adapter=video_ad, sources=paths,
                         in_memory=False, ops=[op], registry=registry)
