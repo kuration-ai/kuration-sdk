@@ -207,7 +207,7 @@ artifact or media source; see [adapters.md](adapters.md).
 | `PyAVMediaProvider` | `(*, remote_cache_size=4)` | bounded CPU video provider (`[video]`); PyAV loads only when probing or decoding |
 | `VideoAdapter` | `(sources, *, provider=None, column="frame", rate_tolerance=1e-09)` | turn video-only sources into ticks with one lazy media column |
 | `JoinedMediaAdapter` | `(adapter, videos, *, provider=None, column="frame", on="timestamp", tolerance=None, mismatch="error")` | strictly align one video to every source from an existing adapter |
-| `record_stream` | `(url, path, *, duration, transport="tcp", timeout=10.0) -> str` | record `duration` seconds of a live RTSP stream's video to an MP4 without re-encoding (`[video]`), from its first key frame; credentials never appear in messages |
+| `record_stream` | `(url, path, *, duration, transport="tcp", timeout=10.0) -> str` | record `duration` seconds of a live RTSP stream's video to an MP4 without re-encoding (`[video]`), from its first key frame; messages show the URL without credentials |
 
 ## Batch transforms and execution
 

@@ -68,6 +68,12 @@ jobs:
             video)
               python -c 'import av; from kuration.core.media import _av; assert _av() is av'
               python -m pytest tests/test_media_transforms_execution.py -k 'video or pyav' -q
+              # The browser app in docker/app also needs these two. Its image installs current
+              # versions, so its tests skip themselves in the minimum job.
+              if [ "${{ matrix.dependency_set }}" = current ]; then
+                python -m pip install --no-cache-dir 'pyarrow>=23.0.1' 'pillow>=13.0'
+              fi
+              python -m pytest tests/test_stream.py tests/test_docker_app.py -q
               ;;
             ray)
               python -c 'import ray'

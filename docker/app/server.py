@@ -13,6 +13,7 @@ from datetime import datetime, timezone
 import filecmp
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import io
+import ipaddress
 import json
 import os
 from pathlib import Path
@@ -37,6 +38,10 @@ DEMO = Path(os.environ.get("KURATION_DEMO", "/demo"))
 DATA = Path(os.environ.get("KURATION_DATA", "/data"))
 PORT = int(os.environ.get("KURATION_PORT", "7333"))
 MAX_UPLOAD = int(os.environ.get("KURATION_MAX_UPLOAD_MB", "4096")) * 1024 * 1024
+# Names, besides localhost and IP addresses, that the page may be opened under.
+ALLOWED_HOSTS = {"localhost", *(name.strip().lower() for name in
+                                os.environ.get("KURATION_ALLOWED_HOSTS", "").split(",")
+                                if name.strip())}
 ROOTS = {"demo": DEMO, "data": DATA}
 STATIC = Path(__file__).with_name("static")
 PAGES = {"/": ("index.html", "text/html"), "/app.css": ("app.css", "text/css"),
@@ -156,7 +161,7 @@ class ScanJob:
         except Exception as error:
             self.error = error
         with _SCANS_LOCK:
-            _JOBS.pop(self.key, None)
+            self._retire()
             if self.scan is not None:
                 _SCANS[self.key] = self.scan
             while len(_SCANS) > 1 and (sum(item.change.nbytes for item in _SCANS.values())
@@ -168,8 +173,13 @@ class ScanJob:
         self.progress = fraction
         with _SCANS_LOCK:
             if time.monotonic() - self.wanted_at > ABANDONED_SECONDS:
-                del _JOBS[self.key]       # a later request starts afresh
+                self._retire()            # a later request starts afresh
                 raise Abandoned
+
+    def _retire(self) -> None:
+        """Stop offering this job, unless a newer one has taken its place. Needs the lock."""
+        if _JOBS.get(self.key) is self:
+            del _JOBS[self.key]
 
 
 _SCANS: OrderedDict[tuple, video.Scan] = OrderedDict()
@@ -335,10 +345,37 @@ ACTIONS = {"/api/video/poster": video_poster, "/api/video/preview": video_previe
 
 
 # ---- HTTP ----------------------------------------------------------------------------------
+def host_allowed(host: str) -> bool:
+    """Whether a Host header names this server: localhost, an IP address, or an allowed name.
+
+    A hostile website can point its own name at this computer (DNS rebinding), and the browser
+    then treats the two as one site. It still sends that name here, so unknown names are refused.
+    """
+    try:
+        name = urlsplit(f"//{host}").hostname or ""
+        return name in ALLOWED_HOSTS or bool(ipaddress.ip_address(name))
+    except ValueError:
+        return False
+
+
 class Handler(BaseHTTPRequestHandler):
     server_version = "kuration"
 
+    def _trusted(self) -> bool:
+        """Refuse pages of other websites, which a browser would otherwise let in."""
+        host, origin = self.headers.get("Host", ""), self.headers.get("Origin")
+        if not host_allowed(host):
+            self._json(403, {"error": f"Open this page at http://localhost:{PORT}, or add its "
+                                      "name to KURATION_ALLOWED_HOSTS."})
+        elif origin is not None and origin.partition("://")[2].lower() != host.lower():
+            self._json(403, {"error": "Requests from other websites are refused."})
+        else:
+            return True
+        return False
+
     def do_GET(self) -> None:
+        if not self._trusted():
+            return
         url = urlsplit(self.path)
         if url.path in PAGES:
             name, content_type = PAGES[url.path]
@@ -354,6 +391,8 @@ class Handler(BaseHTTPRequestHandler):
 
     def do_POST(self) -> None:
         """Run an action. The reply is one JSON object per line, so progress can stream."""
+        if not self._trusted():
+            return None
         action = ACTIONS.get(urlsplit(self.path).path)
         if action is None:
             return self._json(404, {"error": "not found"})
@@ -388,6 +427,8 @@ class Handler(BaseHTTPRequestHandler):
     def do_PUT(self) -> None:
         """Upload one file: PUT /api/upload?name=clip.mp4 with the raw bytes as the body."""
         self.close_connection = True
+        if not self._trusted():
+            return None
         url = urlsplit(self.path)
         if url.path != "/api/upload":
             return self._json(404, {"error": "not found"})

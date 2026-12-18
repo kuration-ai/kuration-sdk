@@ -5,6 +5,13 @@ change documented APIs with the notice and deprecation process in `docs/compatib
 
 ## Unreleased
 
+- Added live RTSP sources. `input("rtsp://camera/stream", duration=60)` records each stream to a
+  local MP4 for the given seconds, several cameras at the same time, then curates the recordings
+  like any other video; `record_to=` keeps them. `record_stream()` records on its own. Recording
+  copies the compressed video without re-encoding and starts at a key frame. File names, messages,
+  and recorded operations show a stream URL without its username and password, and with the value
+  of every parameter hidden except channel and stream selectors. Works with the existing `[video]`
+  extra (PyAV 12 and later).
 - Advanced the development version to `0.3.1.dev0` after the 0.3.0 release (no behavior change).
 
 ## 0.3.0
@@ -38,12 +45,6 @@ the minimum `ray` to 2.57.0.
   (also in `all` and `dev`). See `docs/jobs.md`.
 - Raised the minimum `ray` to 2.57.0 (the `ray` extra, the dev dependencies and the minimum-versions constraints), the first
   release that fixes CVE-2026-126195, so the minimum dependency vulnerability audit passes again.
-- Added live RTSP sources. `input("rtsp://camera/stream", duration=60)` records each stream to a
-  local MP4 for the given seconds, several cameras at the same time, then curates the recordings
-  like any other video; `record_to=` keeps them. `record_stream()` records on its own. Recording
-  copies the compressed video without re-encoding and starts at a key frame. Usernames and
-  passwords in stream URLs never reach file names, messages, or recorded operations. Works with
-  the existing `[video]` extra (PyAV 12 and later).
 - Fixed `kuration.selection` offering `ClassVar` (a `typing` import in `operations.py`) as an
   operation type: the resolver listed it in the `Available:` hint and would resolve
   `{"type": "ClassVar"}` to `typing.ClassVar`. It now uses the catalog's `__all__`.

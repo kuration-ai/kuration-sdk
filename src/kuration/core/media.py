@@ -135,6 +135,10 @@ class PyAVMediaProvider:
 
     def _local_path(self, uri: str):
         from contextlib import contextmanager
+        from .stream import is_stream, redact
+        if is_stream(uri):
+            raise ValueError(f"{redact(uri)} is a live stream, which cannot be read twice. Record "
+                             f"it first with record_stream(), or use input(url, duration=...)")
 
         @contextmanager
         def resolved():

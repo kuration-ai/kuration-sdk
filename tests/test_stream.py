@@ -7,8 +7,10 @@ from __future__ import annotations
 
 from datetime import datetime
 import json
+import re
 import socket
 import threading
+import time
 from pathlib import Path
 
 import numpy as np
@@ -19,10 +21,12 @@ av = pytest.importorskip("av")
 import kuration  # noqa: E402
 from kuration import register_batch_transform  # noqa: E402
 from kuration.core import stream  # noqa: E402
+from kuration.core._pipeline_support import describe_src  # noqa: E402
 from kuration.core.infer import sniff  # noqa: E402
 
 SECRET = "Pa55word-xyz"
 CAMERA = f"rtsp://admin:{SECRET}@cam.local:554/Streaming/Channels/101"
+BROKEN = f"rtsp://admin:{SECRET}@broken.local/live"
 
 
 @register_batch_transform("tests/stream-brightness", outputs=("brightness",),
@@ -53,8 +57,9 @@ def clip(tmp_path_factory) -> Path:
 class _Joined:
     """A local clip seen as a camera that is already part-way through a group of pictures."""
 
-    def __init__(self, container, skip: int, repeat_at: int | None):
-        self._container, self._skip, self._repeat_at = container, skip, repeat_at
+    def __init__(self, container, settings: dict):
+        self._container, self._settings = container, settings
+        self._skip, self._repeat_at = settings["skip"], settings["repeat_at"]
         self.streams = container.streams
 
     def demux(self, video):
@@ -65,6 +70,8 @@ class _Joined:
             if number == self._repeat_at and previous is not None:
                 packet.dts = previous          # a timestamp repeated after packet loss
             previous = packet.dts
+            time.sleep(self._settings["delay"])
+            self._settings["sent"] += 1
             yield packet
 
     def __enter__(self):
@@ -76,15 +83,22 @@ class _Joined:
 
 @pytest.fixture
 def camera(clip, monkeypatch):
-    """Make rtsp:// URLs open the local clip; returns the settings and the URLs opened."""
+    """Make rtsp:// URLs open the local clip; returns the settings and the URLs opened.
+
+    BROKEN refuses the connection, after calling settings["before_refusing"].
+    """
     real_open = av.open
-    settings = {"skip": 3, "repeat_at": None}
+    settings = {"skip": 3, "repeat_at": None, "delay": 0, "sent": 0,
+                "before_refusing": lambda: None}
     opened = []
 
     def fake_open(target, *args, **kwargs):
         if stream.is_stream(str(target)):
             opened.append((target, kwargs))
-            return _Joined(real_open(str(clip)), settings["skip"], settings["repeat_at"])
+            if target == BROKEN:
+                settings["before_refusing"]()
+                raise av.error.ConnectionRefusedError(111, "Connection refused", target)
+            return _Joined(real_open(str(clip)), settings)
         return real_open(target, *args, **kwargs)
     monkeypatch.setattr(av, "open", fake_open)
     return settings, opened
@@ -135,6 +149,8 @@ def test_input_records_every_camera_and_curates_the_recordings(camera, tmp_path)
     # Frames are decoded from the recordings: the clip brightens over time.
     assert result.selected[0].start_idx == 25
 
+    # The folder is recorded like a source: its name and a hash, not where it is on this computer.
+    assert re.fullmatch(r"clips-[0-9a-f]{12}", pipeline._ops[0]["kwargs"]["record_to"])
     published = json.dumps(pipeline._ops) + json.dumps(pipeline.describe(), default=str)
     for private in (SECRET, "admin", str(tmp_path)):
         assert private not in published
@@ -160,8 +176,75 @@ def test_input_explains_wrong_stream_arguments(source, arguments, message):
 
 
 def _assert_private(error: BaseException) -> None:
-    assert SECRET not in str(error) and "admin" not in str(error)
+    for text in (str(error), *getattr(error, "__notes__", [])):
+        assert SECRET not in text and "admin" not in text
     assert error.__cause__ is None and error.__context__ is None   # PyAV's message holds the URL
+
+
+def test_a_failing_camera_stops_the_others(camera, tmp_path):
+    camera[0]["delay"] = 0.02
+    with pytest.raises(ConnectionError, match="rtsp://broken.local/live: .*refused") as caught:
+        kuration.input([CAMERA, BROKEN], duration=60, record_to=tmp_path)
+    _assert_private(caught.value)
+    assert camera[0]["sent"] < 50                   # the clip has 97 packets left to send
+    assert not list(tmp_path.iterdir())
+
+
+def test_recordings_finished_before_a_failure_are_kept_and_named(camera, tmp_path):
+    def wait_for_the_other():
+        while not list(tmp_path.glob("*.mp4")):
+            time.sleep(0.01)
+    camera[0]["before_refusing"] = wait_for_the_other
+    with pytest.raises(ConnectionError) as caught:
+        kuration.input([CAMERA, BROKEN], duration=1, record_to=tmp_path)
+    _assert_private(caught.value)
+    kept, = tmp_path.iterdir()
+    assert len(_frames(kept)) == 25 and str(kept) in caught.value.__notes__[0]
+
+
+def test_a_failure_leaves_nothing_in_the_temporary_folder(camera):
+    folder = stream._temporary_folder()
+    before = set(folder.iterdir())
+
+    def wait_for_the_other():
+        while set(folder.glob("*.mp4")) == before:
+            time.sleep(0.01)
+    camera[0]["before_refusing"] = wait_for_the_other
+    with pytest.raises(ConnectionError) as caught:
+        kuration.input([CAMERA, BROKEN], duration=1)
+    assert set(folder.iterdir()) == before and not hasattr(caught.value, "__notes__")
+
+
+@pytest.mark.parametrize("record", [
+    lambda urls: kuration.input(urls, duration=1),
+    lambda urls: stream.record_sources(urls, duration=1),
+])
+def test_a_camera_listed_twice_is_refused(camera, record):
+    with pytest.raises(ValueError, match="duplicate|more than once") as caught:
+        record([CAMERA, CAMERA])
+    assert "cam.local" in str(caught.value) and not camera[1]
+    _assert_private(caught.value)
+
+
+@pytest.mark.parametrize("use", [
+    lambda: kuration.input([CAMERA, "rows.csv"], duration=1),
+    lambda: kuration.VideoAdapter([CAMERA]),
+    lambda: kuration.input([{"t": 0.0, "v": 1.0}]).join_video({"mem": CAMERA}, on="frame_index"),
+])
+def test_other_uses_of_a_stream_url_keep_its_credentials_out_of_errors(use):
+    with pytest.raises(ValueError, match="cam.local") as caught:
+        use()
+    _assert_private(caught.value)
+
+
+@pytest.mark.parametrize("password", [f"a/{SECRET}", f"a#{SECRET}", f"1/{SECRET}", f"1?{SECRET}",
+                                      f"a]{SECRET}", f"{SECRET}\u2100"])
+def test_an_unescaped_password_is_explained_but_not_shown(password, tmp_path):
+    url = f"rtsp://admin:{password}@cam.local/live"
+    assert stream.redact(url) == "rtsp://***"
+    with pytest.raises(ValueError, match="Percent-encode") as caught:
+        kuration.record_stream(url, tmp_path / "x.mp4", duration=1)
+    _assert_private(caught.value)
 
 
 def test_a_refused_connection_names_the_camera_but_not_its_password(tmp_path):
@@ -209,8 +292,19 @@ def test_record_stream_checks_its_arguments(url, arguments, message, tmp_path):
 
 @pytest.mark.parametrize("url, shown", [
     (CAMERA, "rtsp://cam.local:554/Streaming/Channels/101"),
+    ("rtsp://cam.local/live?user=u1&username=u2&secret=s1&apikey=k1&api_key=k2&pw=p1",
+     "rtsp://cam.local/live?user=***&username=***&secret=***&apikey=***&api_key=***&pw=***"),
+    ("rtsp://cam.local/live?channel=1&subtype=0&anything=else",
+     "rtsp://cam.local/live?channel=1&subtype=0&anything=***"),
+    ("rtsp://cam.local/live?password=a/b?c&ch=2", "rtsp://cam.local/live?password=***&ch=2"),
+    ("rtsp://cam.local/live?bare-token", "rtsp://cam.local/live?***"),
     ("rtsp://cam.local/user=admin&password=x1&channel=1.sdp",
-     "rtsp://cam.local/user=admin&password=***&channel=1.sdp"),
+     "rtsp://cam.local/user=***&password=***&channel=1.sdp"),
+    ("rtsp://cam.local/user=admin_password=x1_channel=3_stream=0.sdp?real_stream",
+     "rtsp://cam.local/user=***_channel=3_stream=0.sdp?***"),
+    ("rtsp://cam.local/app/password=a/b&channel=1",
+     "rtsp://cam.local/app/password=***&channel=1"),
+    ("rtsp://cam.local/channel=1_password=x1", "rtsp://cam.local/channel=***"),
     ("rtsps://u:p@[fe80::1]:322/live?token=abc&ch=2", "rtsps://[fe80::1]:322/live?token=***&ch=2"),
 ])
 def test_redact(url, shown):
@@ -223,8 +317,17 @@ def test_recording_names_tell_channels_apart_without_credentials():
     second = stream.recording_name(f"{CAMERA}?channel=2", started)
     assert first.startswith("cam.local-101-") and first.endswith("-20261214-093005.mp4")
     assert first != second
-    hidden = stream.recording_name(f"rtsp://cam.local/user=admin&password={SECRET}", started)
-    assert hidden.startswith("cam.local-") and SECRET not in hidden and "admin" not in hidden
+    for url in (f"rtsp://cam.local/user=admin&password={SECRET}",
+                f"rtsp://cam.local/password=a/{SECRET}", f"rtsp://cam.local/live?apikey={SECRET}"):
+        name = stream.recording_name(url, started)
+        assert name.startswith("cam.local-") and SECRET not in name and "admin" not in name
+
+
+def test_recorded_operations_hide_parameter_credentials():
+    for url in (f"rtsp://cam.local/user=admin&password={SECRET}",
+                f"rtsp://cam.local/live?user=admin&apikey={SECRET}"):
+        described = json.dumps(describe_src([url]))
+        assert SECRET not in described and "admin" not in described
 
 
 def test_stream_urls_are_video_sources():

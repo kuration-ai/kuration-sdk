@@ -79,6 +79,8 @@ Change these in `compose.yaml`, then run `docker compose up -d` again.
 | Variable | Default | Meaning |
 |---|---|---|
 | `KURATION_MAX_UPLOAD_MB` | `4096` | Largest upload. Files placed in `data/` have no limit. |
+| `KURATION_ALLOWED_HOSTS` | none | Names the page may be opened under, separated by commas, such as `workstation.lan`. `localhost` and IP addresses always work. |
 
 There is no login. As set up here, it only accepts connections from your own computer. Change
-`127.0.0.1:7333:7333` to `7333:7333` only on a network you trust.
+`127.0.0.1:7333:7333` to `7333:7333` only on a network you trust: anyone who can reach it can
+see, download and upload files. Requests that other websites make through your browser are refused.

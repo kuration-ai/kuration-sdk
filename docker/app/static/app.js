@@ -1,6 +1,6 @@
 import {OUTCOMES, createTimeline, histogram, lineChart} from "./charts.js";
 import {createStage} from "./stage.js";
-import {bytes, call, clock, count, el, recall, remember, short, whole} from "./util.js";
+import {answer, bytes, call, clock, count, el, get, recall, remember, short, whole} from "./util.js";
 
 const limits = {upload: Infinity};
 
@@ -143,11 +143,12 @@ function makePage(id, {list, unit, request, onClear, onSource, onEvent}) {
     sending.open("PUT", `/api/upload?name=${encodeURIComponent(file.name)}`);
     sending.upload.onprogress = event => progress({progress: event.loaded / event.total, label: "Uploading"});
     sending.onload = async () => {
-      const reply = JSON.parse(sending.responseText);
-      if (reply.error) return say(reply.error, true);
-      say("");
-      await loadSources({[list]: reply.id});
-      page.open();
+      try {
+        const {id: uploaded} = answer(sending.responseText, sending.status);
+        say("");
+        await loadSources({[list]: uploaded});
+        page.open();
+      } catch (error) { say(error.message, true); }
     };
     sending.onerror = () => say("The upload was interrupted. Try again.", true);
     sending.onloadend = () => { button.disabled = uploading = false; picker.value = ""; refresh(); };
@@ -486,7 +487,7 @@ function drawSeries() {
 async function showSaved() {
   const root = document.getElementById("saved"), status = root.querySelector(".status"), card = root.querySelector(".card");
   try {
-    const {runs} = await (await fetch("/api/runs")).json();
+    const {runs} = await get("/api/runs");
     status.textContent = runs.length ? "" : "Nothing saved yet. Results appear here after you save frames or a dataset.";
     card.hidden = !runs.length;
     root.querySelector("tbody").replaceChildren(...runs.map(run => el("tr", {},
@@ -497,14 +498,14 @@ async function showSaved() {
       el("td", {textContent: new Date(run.created).toLocaleString(undefined, {dateStyle: "medium", timeStyle: "short"})}),
       el("td", {className: "number"}, el("a", {href: `/api/download?run=${encodeURIComponent(run.run)}`, textContent: "Download",
                                                ariaLabel: `Download ${run.run}`})))));
-  } catch { status.textContent = "The server did not answer. Is the container still running?"; }
+  } catch (error) { status.textContent = error.message; }
 }
 
 // ---- start --------------------------------------------------------------------------------------------------
 const pages = {video: videoPage, series: seriesPage};
 
 async function loadSources(choose = {}) {
-  const sources = await (await fetch("/api/sources")).json();
+  const sources = await get("/api/sources");
   limits.upload = sources.max_upload;
   document.querySelector(".version").textContent = `SDK ${sources.version}`;
   videoPage.setSources(sources.videos, choose.videos);
@@ -529,4 +530,7 @@ addEventListener("focus", async () => {
 let resizing;
 addEventListener("resize", () => { clearTimeout(resizing); resizing = setTimeout(drawSeries, 120); });
 matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => timeline.draw());
-loadSources({videos: recall("video")}).then(open);
+loadSources({videos: recall("video")}).then(open, error => {
+  open();
+  for (const page of Object.values(pages)) page.say(error.message, true);
+});

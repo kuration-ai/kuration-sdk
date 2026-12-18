@@ -33,27 +33,48 @@ export const showTip = (event, text) => {
 };
 export const hideTip = () => { tip.hidden = true; };
 
+const NO_ANSWER = "The server did not answer. Is the container still running?";
+
+/** Read one JSON object. Proxies and error pages send other things, so explain those plainly. */
+export function answer(text, status) {
+  let reply = null;
+  try { reply = JSON.parse(text); } catch { /* explained below */ }
+  if (typeof reply?.error === "string") throw new Error(reply.error);
+  if (reply === null || typeof reply !== "object" || status >= 400)
+    throw new Error(`The server sent a reply this page cannot read (HTTP ${status}). If you use a proxy, check it.`);
+  return reply;
+}
+
+/** GET a JSON object. */
+export async function get(url) {
+  const reply = await fetch(url).catch(() => { throw new Error(NO_ANSWER); });
+  return answer(await reply.text(), reply.status);
+}
+
 /** POST a request and pass each JSON line of the reply to onEvent. */
 export async function call(url, body, signal, onEvent) {
   const reply = await fetch(url, {method: "POST", signal, body: JSON.stringify(body),
                                   headers: {"Content-Type": "application/json"}}).catch(error => {
     if (error.name === "AbortError") throw error;
-    throw new Error("The server did not answer. Is the container still running?");
+    throw new Error(NO_ANSWER);
   });
-  if (!reply.ok) throw new Error((await reply.json()).error);
+  if (!reply.ok) answer(await reply.text(), reply.status);      // always throws
   const reader = reply.body.pipeThrough(new TextDecoderStream()).getReader();
-  let buffer = "";
+  let buffer = "", finished = false;
+  const receive = line => {
+    const event = answer(line, reply.status);
+    finished ||= "result" in event || "saved" in event;
+    onEvent(event);
+  };
   for (;;) {
     const {value, done} = await reader.read();
-    if (done) return;
+    if (done) break;
     const lines = (buffer + value).split("\n");
     buffer = lines.pop();
-    for (const line of lines) {
-      const event = JSON.parse(line);
-      if (event.error) throw new Error(event.error);
-      onEvent(event);
-    }
+    lines.forEach(receive);
   }
+  if (buffer.trim()) receive(buffer);
+  if (!finished) throw new Error("The server stopped before it finished. Try again.");
 }
 
 /** Remember things between visits; a browser that blocks storage just forgets them. */

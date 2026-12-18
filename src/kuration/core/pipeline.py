@@ -84,7 +84,10 @@ def _unique_sources(sources: list[str], *, context: str) -> list[str]:
             duplicates.append(source)
         seen.add(source)
     if duplicates:
-        raise ValueError(f"{context}: duplicate source ID(s) {duplicates}; sources must be unique")
+        from .stream import display_name
+        raise ValueError(f"{context}: duplicate source ID(s) "
+                         f"{[display_name(source) for source in duplicates]}; "
+                         f"sources must be unique")
     return sources
 
 
@@ -416,7 +419,7 @@ def _expand_paths(src) -> tuple[list[str], str]:
     """Resolve a path/glob/list-of-paths to (sorted sources, sniffed kind). Loud on an empty
     glob or mixed kinds."""
     from .infer import sniff
-    from .stream import is_stream
+    from .stream import display_name, is_stream
     if isinstance(src, str):
         if any(c in src for c in _GLOB_CHARS) and not is_stream(src):
             from .io import glob as _glob
@@ -430,7 +433,8 @@ def _expand_paths(src) -> tuple[list[str], str]:
     _unique_sources(paths, context="input()")
     kinds_ = {p: sniff(p) for p in paths}
     if len(set(kinds_.values())) > 1:
-        raise ValueError(f"input(): mixed source kinds {kinds_} — all sources must be the "
+        shown = {display_name(path): kind for path, kind in kinds_.items()}
+        raise ValueError(f"input(): mixed source kinds {shown} — all sources must be the "
                          f"same kind")
     return paths, next(iter(kinds_.values()))
 

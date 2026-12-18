@@ -43,10 +43,10 @@ jobs:
           python scripts/execute_notebook.py
           examples/notebooks/gameplay_stats.ipynb
           "$RUNNER_TEMP"/gameplay_stats.executed.ipynb
-      - name: Exercise notebook-facing HTML in Chromium
+      - name: Exercise notebook-facing HTML and the browser app's page in Chromium
         env:
           KURATION_BROWSER_TESTS: "1"
-        run: python -m pytest tests/test_jupyter_ui.py -q
+        run: python -m pytest tests/test_jupyter_ui.py tests/test_docker_page.py -q
 
   platform-smoke:
     name: Core smoke (${{ matrix.os }})

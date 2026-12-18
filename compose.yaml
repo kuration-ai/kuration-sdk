@@ -10,7 +10,7 @@ services:
       context: .
       dockerfile: docker/Dockerfile
     ports:
-      - "0.0.0.0:7333:7333"    # this computer only: there is no login
+      - "127.0.0.1:7333:7333"    # this computer only: there is no login
     volumes:
       - ./data:/data             # your files, uploads and saved results
     environment:

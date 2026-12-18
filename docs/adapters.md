@@ -91,10 +91,19 @@ folder that is removed when the process exits. A camera that does not answer wit
 seconds (10 by default) fails with its address; one that stops part-way keeps what was recorded,
 with a `RuntimeWarning`.
 
-Usernames and passwords in a URL, including `password=` style parameters some cameras put in the
-path, never appear in file names, messages, or the pipeline's recorded operations. Cameras' clocks
-drift, so two recordings' measured frame rates can differ slightly; pass `rate_tolerance=` (for
-example `0.01`) to combine them.
+If one of several cameras fails, the others stop and its error is raised. Recordings that had
+already finished stay in the `record_to=` folder and are listed in a note on the error. Each camera
+can be listed once.
+
+File names, messages, and the pipeline's recorded operations never show a URL as you wrote it. The
+username and password are removed, and the value of every `name=value` parameter, in the query or
+the path, becomes `***` unless the name picks a channel or stream (`channel`, `channelno`, `chn`,
+`ch`, `stream`, `streamtype`, `subtype`, `profile`). The rest of the path is shown, so do not rely on this for a
+camera whose path is itself a secret. Percent-encode special characters in a password, such as `#`
+as `%23`.
+
+Cameras' clocks drift, so two recordings' measured frame rates can differ slightly; pass
+`rate_tolerance=` (for example `0.01`) to combine them.
 
 ## The generic timeseries adapter (no per-dataset code)
 

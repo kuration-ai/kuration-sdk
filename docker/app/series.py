@@ -1,16 +1,19 @@
 """Time series -> training shards: a thin form over the SDK's ordinary pipeline."""
 from __future__ import annotations
 
+import csv
 from dataclasses import dataclass
+from itertools import islice
 
 import numpy as np
+import pyarrow.parquet as pq
 
 import kuration
-from kuration.core.infer import sample_source
 
 SUFFIXES = (".csv", ".parquet")
 MEASURES = ("std", "mean", "max", "min", "rate", "jerk")
 CHOOSE_BY = ("equal", "top-k", "weighted")
+SAMPLE_ROWS = 200
 MAX_SESSIONS_SHOWN = 12
 MAX_LINES_PER_SESSION = 3
 
@@ -68,10 +71,27 @@ def _explain(error: Exception) -> ValueError:
     return ValueError(message)
 
 
+def _first_rows(path) -> list[dict]:
+    """The start of a table, with numbers as numbers."""
+    if path.suffix.lower() == ".parquet":
+        batch = next(pq.ParquetFile(path).iter_batches(batch_size=SAMPLE_ROWS), None)
+        return batch.to_pylist() if batch is not None else []
+
+    def number(cell):
+        try:
+            return float(cell)
+        except (TypeError, ValueError):
+            return cell
+
+    with open(path, newline="", encoding="utf-8") as handle:
+        return [{name: number(cell) for name, cell in row.items()}
+                for row in islice(csv.DictReader(handle), SAMPLE_ROWS)]
+
+
 def inspect(paths) -> dict:
     """Columns and the SDK's guesses, from a small sample of the first file."""
-    _kind, rows = sample_source(str(paths[0]))
     try:
+        rows = _first_rows(paths[0])
         schema, hints = kuration.infer_schema(rows)
     except ValueError as error:
         raise _explain(error) from error
